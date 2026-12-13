@@ -24,7 +24,6 @@ PROVIDERS = [
         "preferred": [
             "openai/gpt-oss-120b",
             "openai/gpt-oss-20b",
-            "llama-3.3-70b-versatile",
         ],
         "skip_model_list": False,
     },
@@ -33,9 +32,7 @@ PROVIDERS = [
         "env_key": "GEMINI_API_KEY",
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "preferred": [
-            "gemini-3-flash-preview",
-            "gemini-2.5-flash",
-            "gemini-2.5-flash-lite",
+            "gemini-3.5-flash-lite",
         ],
         "skip_model_list": False,
     },
@@ -48,8 +45,8 @@ PROVIDERS = [
             + "/ai/v1"
         ),
         "preferred": [
+            "@cf/zai-org/glm-4.7-flash",
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-            "@cf/qwen/qwen2.5-coder-32b-instruct",
         ],
         "skip_model_list": False,
     }

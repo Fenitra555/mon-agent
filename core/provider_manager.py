@@ -47,11 +47,9 @@ class ProviderManager:
             if p["enabled"]
         }
 
-        return [
-            active[name]
-            for name in order
-            if name in active
-        ]
+        names = [n for n in order if n in active]
+        names += [n for n in active if n not in names]
+        return [active[n] for n in names]
 
     def get_status(self):
         """Retourne un état sans exposer les clés."""
@@ -134,6 +132,9 @@ class ProviderManager:
                         model,
                         type(error).__name__
                     )
+
+                    if getattr(error, "status_code", None) == 401:
+                        break
 
         summary = "; ".join(
             f"{e['provider']}/{e['model']}: {e['error']}"

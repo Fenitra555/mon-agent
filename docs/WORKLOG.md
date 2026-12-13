@@ -73,3 +73,68 @@ Une phase n'est considérée comme terminée qu'après :
 3. Analyse des résultats.
 4. Documentation.
 5. Validation et versionnement Git.
+
+### Audit transversal initial — Compléments
+
+#### Orchestrateur
+- La limite MAX_HISTORY_MESSAGES n'est pas appliquée.
+- Les tool calls sont associés à leurs identifiants.
+- Les arguments JSON sont décodés, sans validation
+  complète des paramètres par l'exécuteur.
+- La limite porte sur les cycles, pas sur le nombre total
+  d'appels d'outils.
+- Les réponses vides doivent être mieux contrôlées.
+- Le rollback de l'historique n'annule pas les effets
+  déjà produits par les outils.
+
+#### ProviderManager
+- Le fallback parcourt les modèles puis les fournisseurs.
+- Toutes les exceptions déclenchent actuellement une nouvelle
+  tentative, sans distinction suffisante.
+- Les capacités de tool calling des modèles ne sont pas
+  explicitement vérifiées.
+- Les quatre catégories de tâches utilisent le même ordre.
+- Les réponses sans choix sont rejetées.
+
+#### Gestion des outils
+- Trois outils sont déclarés : run_terminal, read_file
+  et write_file.
+- Le gestionnaire central ne valide pas intégralement
+  les arguments reçus.
+- Les permissions ne sont pas centralisées dans un Policy Engine.
+- Le filesystem limite les opérations au projet et protège
+  certains noms de fichiers sensibles.
+- Les écritures ne disposent pas encore de sauvegarde automatique.
+- Le terminal utilise shell=False, une liste autorisée,
+  une confirmation et un délai maximal.
+- La limitation de sortie intervient après la capture
+  complète des sorties du processus.
+- La liste des commandes ne suffit pas à garantir
+  l'isolation des opérations.
+
+#### Interface CLI
+- L'injection des outils et des providers est présente.
+- Les commandes /help, /status, /test, /clear et /task
+  sont implémentées.
+- /test annonce cinq API alors que trois providers
+  sont configurés.
+- Certaines erreurs internes sont affichées directement.
+- Les interruptions clavier sont gérées, mais ne peuvent
+  pas annuler les effets déjà produits par un outil.
+
+#### Conclusion de l'audit initial
+Les composants principaux existent, mais les contrats
+entre orchestration, providers et outils doivent être
+renforcés avant l'extension des fonctionnalités.
+
+Aucune correction de code n'est incluse dans cet audit.
+Les constats doivent être confirmés par des tests ciblés
+avant toute modification.
+
+#### Règle documentaire
+Chaque correction doit être accompagnée de :
+- Tests avant et après correction.
+- Résultats observés.
+- Mise à jour de WORKLOG.md.
+- Mise à jour de PROJECT_STATE.md si l'état du projet change.
+- Commit Git après validation.

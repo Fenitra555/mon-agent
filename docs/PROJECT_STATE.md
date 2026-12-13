@@ -283,3 +283,41 @@ Après cet audit :
 5. Documenter et committer.
 
 Ne pas passer à la phase 2 avant validation de la phase 1.
+
+## 13. Compléments de l'audit transversal initial
+
+Les principaux modules ont été inspectés en lecture seule.
+
+### Orchestrateur
+- Historique non limité par MAX_HISTORY_MESSAGES.
+- Validation des arguments d'outils à renforcer.
+- Limite des cycles distincte d'une limite globale d'appels.
+- Réponses vides à traiter explicitement.
+- Rollback mémoire sans annulation des effets externes.
+
+### Providers
+- Fallback présent, mais toutes les exceptions sont traitées
+  comme potentiellement récupérables.
+- Capacités des modèles non déclarées explicitement.
+- Routage identique pour toutes les catégories de tâches.
+- Tests de fallback et de tool calling encore nécessaires.
+
+### Outils
+- Trois outils : run_terminal, read_file, write_file.
+- Policy Engine indépendant absent.
+- Sauvegardes automatiques des écritures absentes.
+- Terminal contrôlé mais non isolé.
+- Limitation de sortie effectuée après capture du processus.
+
+### CLI
+- Injection des outils fonctionnelle.
+- Commandes principales présentes.
+- Documentation de /test incohérente avec les trois providers.
+- Affichage de certaines erreurs internes à améliorer.
+
+### Prochaine étape
+tablir et exécuter les tests ciblés de l'orchestrateur
+et du ProviderManager avant de commencer les corrections.
+
+Aucune correction de code issue de cet audit n'a encore
+té appliquée.

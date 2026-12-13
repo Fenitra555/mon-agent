@@ -1,7 +1,18 @@
 import difflib
+import os
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+AGENT_DIR = Path(__file__).resolve().parent.parent
+
+# Seul dossier accessible aux outils : l'espace de travail.
+ROOT_DIR = Path(
+    os.getenv("MONAGENT_WORKSPACE") or Path.home() / "mon-agent-workspace"
+).expanduser().resolve()
+
+if ROOT_DIR.is_relative_to(AGENT_DIR) or AGENT_DIR.is_relative_to(ROOT_DIR):
+    raise RuntimeError("L'espace de travail doit être séparé de l'agent.")
+
+ROOT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def resolve_safe_path(path):

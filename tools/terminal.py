@@ -1,3 +1,4 @@
+import os
 import shlex
 import subprocess
 import sys
@@ -59,9 +60,12 @@ def run_terminal(command):
         if args[0] in ("python", "python3"):
             args[0] = sys.executable
 
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TERM")
+               if k in os.environ}
+
         result = subprocess.run(
             args, cwd=ROOT_DIR, capture_output=True, text=True,
-            timeout=60, stdin=subprocess.DEVNULL,
+            timeout=60, stdin=subprocess.DEVNULL, env=env,
         )
         output = result.stdout
         if result.stderr:

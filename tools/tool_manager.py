@@ -1,3 +1,5 @@
+import os
+
 from tools.filesystem import read_file, write_file
 from tools.terminal import run_terminal
 
@@ -73,6 +75,16 @@ TOOLS = [
 
 
 def execute_tool(name, args):
+    """Exécute l'outil puis masque les clés avant envoi au modèle."""
+    result = str(_dispatch(name, args))
+    for key, value in os.environ.items():
+        if (key.endswith(("_API_KEY", "_TOKEN", "_ACCOUNT_ID"))
+                and len(value) >= 8):
+            result = result.replace(value, "[MASQUÉ]")
+    return result
+
+
+def _dispatch(name, args):
     """Point d'entrée unique pour tous les outils."""
 
     if name == "run_terminal":

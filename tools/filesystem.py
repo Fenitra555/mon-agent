@@ -1,24 +1,22 @@
+import difflib
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 def resolve_safe_path(path):
-    """Interdit de sortir du répertoire du projet."""
-    if Path(path).name == ".env" or Path(path).name.startswith(".env."):
-        raise PermissionError("Accès aux secrets interdit.")
+    """Refuse l'extérieur du projet, .git et les secrets."""
+    root = ROOT_DIR.resolve()
+    target = (root / path).resolve()  # suit les liens symboliques
 
-    if Path(path).name.endswith((".pem", ".key")):
-        raise PermissionError("Accès aux fichiers de clés interdit.")
+    if not target.is_relative_to(root):
+        raise PermissionError("Accès refusé : chemin hors du projet.")
 
-    target = (ROOT_DIR / path).resolve()
-
-    try:
-        target.relative_to(ROOT_DIR.resolve())
-    except ValueError:
-        raise PermissionError(
-            "Accès refusé : chemin hors du projet."
-        )
+    for part in (*target.relative_to(root).parts, Path(path).name):
+        part = part.lower()
+        if (part == ".git" or part == ".env" or part.startswith(".env.")
+                or part.endswith((".pem", ".key"))):
+            raise PermissionError(f"Accès protégé : {part}")
 
     return target
 
@@ -54,6 +52,10 @@ def write_file(path, content):
 
         print(f"\n[ÉCRITURE] {target.relative_to(ROOT_DIR)}")
         print(f"Taille : {len(content)} caractères")
+        before = target.read_text(encoding="utf-8") if target.exists() else ""
+        for line in difflib.unified_diff(
+                before.splitlines(), content.splitlines(), lineterm=""):
+            print(repr(line)[1:-1])
 
         confirm = input("Autoriser cette écriture ? (o/N) ")
         if confirm.strip().lower() != "o":

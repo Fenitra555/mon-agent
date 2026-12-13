@@ -4,6 +4,7 @@ import sys
 from config import APP_NAME, APP_VERSION
 from core.orchestrator import Orchestrator
 from core.provider_manager import ProviderManager
+from core.skill_context import load_skills
 from tools.tool_manager import TOOLS, execute_tool
 
 
@@ -91,6 +92,7 @@ def main():
         provider_manager=manager,
         tool_executor=execute_tool,
         tools=TOOLS,
+        skill_loader=load_skills,
     )
 
     status = manager.get_status()
@@ -169,6 +171,7 @@ def main():
                 )
 
                 print(f"Tâche : {result['task']}")
+                print("Skills :", ", ".join(result["skills"]) or "aucun")
                 print(f"Outils utilisés : {result['tool_calls']}")
                 print("\n" + result["content"])
 

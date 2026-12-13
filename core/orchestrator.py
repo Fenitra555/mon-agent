@@ -84,7 +84,10 @@ class Orchestrator:
         tool_executor=None,
         tools=None,
         system_prompt=SYSTEM_PROMPT,
+        skill_loader=None,
     ):
+        self.skill_loader = skill_loader
+        self.skill_text = ""
         self.providers = provider_manager or ProviderManager()
         self.tool_executor = tool_executor
         self.tools = tools or []
@@ -167,8 +170,15 @@ class Orchestrator:
             kwargs["tools"] = self.tools
             kwargs["tool_choice"] = "auto"
 
+        messages = self.messages
+        if self.skill_text:
+            # Ajouté à l'envoi seulement, jamais dans l'historique.
+            system = dict(messages[0])
+            system["content"] += "\n\n" + self.skill_text
+            messages = [system, *messages[1:]]
+
         result = self.providers.complete(
-            messages=self.messages,
+            messages=messages,
             task=task,
             **kwargs,
         )
@@ -207,6 +217,9 @@ class Orchestrator:
 
         total_tool_calls = 0
         limit_reached = False
+        skills, self.skill_text = [], ""
+        if self.skill_loader:
+            skills, self.skill_text = self.skill_loader(user_input)
 
         try:
             for round_number in range(MAX_TOOL_ROUNDS + 1):
@@ -231,6 +244,7 @@ class Orchestrator:
                         "model": self.last_model,
                         "task": selected_task,
                         "tool_calls": total_tool_calls,
+                        "skills": skills,
                     }
 
                 # Limite de sécurité.
@@ -253,6 +267,7 @@ class Orchestrator:
                         "model": self.last_model,
                         "task": selected_task,
                         "tool_calls": total_tool_calls,
+                        "skills": skills,
                     }
 
                 # Conserver le message assistant avec ses tool_calls.

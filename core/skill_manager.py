@@ -12,7 +12,7 @@ logger = logging.getLogger("MonAgent.Skills")
 SKILL_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 MAX_SKILL_SIZE = 64 * 1024
 
-REQUIRED_FIELDS = ("name", "description", "version")
+REQUIRED_FIELDS = ("name", "description")
 
 
 class SkillError(Exception):
@@ -128,7 +128,7 @@ class SkillManager:
         return {
             "name": metadata["name"].strip(),
             "description": metadata["description"].strip(),
-            "version": metadata["version"].strip(),
+            "version": metadata.get("version", "1.0.0"),
             "tags": tags,
             "instructions": instructions,
         }

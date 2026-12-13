@@ -1,0 +1,271 @@
+import json
+import logging
+
+from config import MAX_TOOL_ROUNDS, MAX_RESPONSE_TOKENS
+from core.provider_manager import ProviderManager
+
+logger = logging.getLogger("MonAgent.Orchestrator")
+
+
+SYSTEM_PROMPT = """
+Tu es MonAgent, un assistant IA polyvalent et un ingénieur
+logiciel expérimenté.
+
+ENVIRONNEMENT :
+- Debian 13 dans un environnement PRoot sur Android.
+- Tu disposes d'outils pour travailler sur les fichiers
+  et utiliser le terminal, lorsque ces outils sont fournis.
+
+COMPORTEMENT :
+1. Analyse précisément la demande avant de répondre.
+2. Utilise les outils uniquement lorsqu'ils sont utiles.
+3. Ne prétends jamais avoir effectué une opération
+   qui n'a pas réellement été exécutée.
+4. Vérifie les résultats des opérations importantes.
+5. Explique clairement les erreurs rencontrées.
+6. Réponds dans la langue utilisée par l'utilisateur.
+7. Ne révèle jamais les clés API, secrets ou variables
+   d'environnement.
+8. N'essaie pas de contourner les autorisations locales.
+9. Si une information manque, demande une précision.
+
+Tu dois être rigoureux, méthodique et efficace.
+"""
+
+
+def detect_task(text):
+    """Détection heuristique de la catégorie de tâche."""
+
+    content = text.lower()
+
+    coding_words = [
+        "python", "javascript", "programmation",
+        "code", "script", "fonction", "classe",
+        "debug", "déboguer", "compiler", "terminal",
+        "développer", "développement", "api",
+        "fichier", "programme", "erreur informatique",
+    ]
+
+    reasoning_words = [
+        "démontrer", "raisonnement", "analyser",
+        "analyse approfondie", "comparer",
+        "architecture", "mathématique",
+        "algorithme", "optimisation",
+        "stratégie", "pourquoi",
+    ]
+
+    fast_words = [
+        "rapidement", "brièvement", "résume",
+        "résumé", "définition", "traduire",
+    ]
+
+    if any(word in content for word in coding_words):
+        return "coding"
+
+    if any(word in content for word in reasoning_words):
+        return "reasoning"
+
+    if any(word in content for word in fast_words):
+        return "fast"
+
+    return "general"
+
+
+class Orchestrator:
+
+    def __init__(
+        self,
+        provider_manager=None,
+        tool_executor=None,
+        tools=None,
+        system_prompt=SYSTEM_PROMPT,
+    ):
+        self.providers = provider_manager or ProviderManager()
+        self.tool_executor = tool_executor
+        self.tools = tools or []
+        self.system_prompt = system_prompt
+
+        self.messages = [
+            {
+                "role": "system",
+                "content": self.system_prompt,
+            }
+        ]
+
+        self.last_provider = None
+        self.last_model = None
+
+    def reset(self):
+        """Réinitialise la conversation."""
+        self.messages = [
+            {
+                "role": "system",
+                "content": self.system_prompt,
+            }
+        ]
+
+    def set_tools(self, tools, executor):
+        """Configure les outils et leur fonction d'exécution."""
+        self.tools = tools or []
+        self.tool_executor = executor
+
+    def _execute_tool(self, name, arguments):
+        """Exécute un outil via le gestionnaire local."""
+
+        if not self.tool_executor:
+            return "Erreur : aucun exécuteur d'outils configuré."
+
+        try:
+            args = json.loads(arguments)
+
+            if not isinstance(args, dict):
+                return "Erreur : arguments d'outil invalides."
+
+            return str(self.tool_executor(name, args))
+
+        except json.JSONDecodeError:
+            return "Erreur : arguments JSON invalides."
+
+        except Exception as error:
+            logger.exception("Erreur outil %s", name)
+            return (
+                f"Erreur pendant l'exécution de {name} : "
+                f"{type(error).__name__}: {str(error)[:300]}"
+            )
+
+    def _request_model(self, task):
+        """Effectue une requête auprès du gestionnaire LLM."""
+
+        kwargs = {
+            "max_tokens": MAX_RESPONSE_TOKENS,
+        }
+
+        if self.tools:
+            kwargs["tools"] = self.tools
+            kwargs["tool_choice"] = "auto"
+
+        result = self.providers.complete(
+            messages=self.messages,
+            task=task,
+            **kwargs,
+        )
+
+        self.last_provider = result["provider"]
+        self.last_model = result["model"]
+
+        return result["message"]
+
+    def ask(self, user_input, task=None):
+        """Traite une demande complète avec gestion des outils."""
+
+        user_input = user_input.strip()
+
+        if not user_input:
+            return {
+                "content": "Veuillez saisir une demande.",
+                "provider": None,
+                "model": None,
+                "tool_calls": 0,
+            }
+
+        selected_task = task or detect_task(user_input)
+
+        if selected_task not in (
+            "general", "coding", "reasoning", "fast"
+        ):
+            selected_task = "general"
+
+        history_length = len(self.messages)
+
+        self.messages.append({
+            "role": "user",
+            "content": user_input,
+        })
+
+        total_tool_calls = 0
+
+        try:
+            for round_number in range(MAX_TOOL_ROUNDS + 1):
+
+                message = self._request_model(selected_task)
+
+                tool_calls = message.tool_calls or []
+
+                # Réponse finale : aucun outil demandé.
+                if not tool_calls:
+                    content = message.content or ""
+
+                    self.messages.append({
+                        "role": "assistant",
+                        "content": content,
+                    })
+
+                    return {
+                        "content": content,
+                        "provider": self.last_provider,
+                        "model": self.last_model,
+                        "task": selected_task,
+                        "tool_calls": total_tool_calls,
+                    }
+
+                # Limite de sécurité.
+                if round_number >= MAX_TOOL_ROUNDS:
+                    self.messages.append({
+                        "role": "assistant",
+                        "content": (
+                            "Limite d'appels d'outils atteinte."
+                        ),
+                    })
+
+                    return {
+                        "content": (
+                            "La limite d'appels d'outils a été atteinte. "
+                            "La tâche nécessite éventuellement "
+                            "une intervention supplémentaire."
+                        ),
+                        "provider": self.last_provider,
+                        "model": self.last_model,
+                        "task": selected_task,
+                        "tool_calls": total_tool_calls,
+                    }
+
+                # Conserver le message assistant avec ses tool_calls.
+                self.messages.append(
+                    message.model_dump(exclude_none=True)
+                )
+
+                for call in tool_calls:
+                    name = call.function.name
+                    arguments = call.function.arguments
+
+                    logger.info("Appel outil : %s", name)
+
+                    result = self._execute_tool(
+                        name,
+                        arguments,
+                    )
+
+                    total_tool_calls += 1
+
+                    self.messages.append({
+                        "role": "tool",
+                        "tool_call_id": call.id,
+                        "content": result[:8000],
+                    })
+
+            raise RuntimeError(
+                "Nombre maximal de cycles dépassé."
+            )
+
+        except Exception:
+            # Ne pas conserver une conversation incomplète
+            # après une erreur réseau ou fournisseur.
+            logger.exception("Échec de traitement de la demande")
+
+            del self.messages[history_length:]
+
+            raise
+
+    def get_history(self):
+        """Retourne une copie de l'historique."""
+        return list(self.messages)

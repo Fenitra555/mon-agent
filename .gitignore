@@ -1,0 +1,19 @@
+# Secrets et variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Environnement Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Journaux et sauvegardes
+logs/*.log
+backups/
+
+# Outils de développement
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

@@ -161,3 +161,14 @@ Chaque correction doit être accompagnée de :
 - Défaut confirmé : la limite de l'historique n'est
   pas appliquée par l'orchestrateur.
 - Aucune correction du code source appliquée.
+
+## 13 décembre 2026 : finalisation 0.1
+
+- Limites d'appels d'outils et d'historique corrigées.
+- Terminal en liste blanche, chemins protégés, aperçu avant écriture.
+- Modèles mis à jour (gemini-3.8-flash retiré : délai dépassé).
+- Clés API : nouveaux fournisseurs pris en compte, saut sur erreur 401.
+- Skills facultatifs branchés.
+- Journaux nettoyés.
+- Espace de travail séparé, clés retirées des commandes et masquées.
+- 43 tests réussis, pip-audit sans alerte.

@@ -1,7 +1,11 @@
 import json
 import logging
 
-from config import MAX_TOOL_ROUNDS, MAX_RESPONSE_TOKENS
+from config import (
+    MAX_TOOL_CALLS,
+    MAX_TOOL_ROUNDS,
+    MAX_RESPONSE_TOKENS,
+)
 from core.provider_manager import ProviderManager
 
 logger = logging.getLogger("MonAgent.Orchestrator")
@@ -183,6 +187,7 @@ class Orchestrator:
         })
 
         total_tool_calls = 0
+        limit_reached = False
 
         try:
             for round_number in range(MAX_TOOL_ROUNDS + 1):
@@ -209,7 +214,7 @@ class Orchestrator:
                     }
 
                 # Limite de sécurité.
-                if round_number >= MAX_TOOL_ROUNDS:
+                if limit_reached or round_number >= MAX_TOOL_ROUNDS:
                     self.messages.append({
                         "role": "assistant",
                         "content": (
@@ -240,12 +245,14 @@ class Orchestrator:
 
                     logger.info("Appel outil : %s", name)
 
-                    result = self._execute_tool(
-                        name,
-                        arguments,
-                    )
-
-                    total_tool_calls += 1
+                    # Chaque tool_call doit recevoir une réponse,
+                    # même quand son exécution est refusée.
+                    if total_tool_calls < MAX_TOOL_CALLS:
+                        result = self._execute_tool(name, arguments)
+                        total_tool_calls += 1
+                    else:
+                        limit_reached = True
+                        result = "Refusé : limite d'appels d'outils atteinte."
 
                     self.messages.append({
                         "role": "tool",

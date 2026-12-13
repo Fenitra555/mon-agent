@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from core.orchestrator import Orchestrator, detect_task
-from config import MAX_TOOL_ROUNDS
+from config import MAX_TOOL_CALLS, MAX_TOOL_ROUNDS
 
 
 def make_message(content=None, tool_calls=None):
@@ -263,11 +263,14 @@ class TestOrchestrator(unittest.TestCase):
 
         result = self.orchestrator.ask("Exécute plusieurs outils")
 
-        self.assertLessEqual(
-            result["tool_calls"],
-            MAX_TOOL_ROUNDS,
-            "Le nombre total d'appels doit être limité.",
-        )
+        self.assertEqual(result["tool_calls"], MAX_TOOL_CALLS)
+        self.assertEqual(executor.call_count, MAX_TOOL_CALLS)
+
+        # Chaque appel demandé a bien une réponse.
+        messages = self.orchestrator.messages
+        asked = sum(len(m.get("tool_calls", [])) for m in messages)
+        answered = sum(m["role"] == "tool" for m in messages)
+        self.assertEqual(asked, answered)
 
 
     def test_history_limit(self):

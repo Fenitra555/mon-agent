@@ -25,3 +25,16 @@
 
 Une étape à la fois, tests, documentation, commit. Aucun secret versionné.
 Le LLM ne modifie pas seul ses permissions.
+
+## Architecture cible multi-LLM
+
+- Document de référence : MULTI_LLM_ORCHESTRATION.md (version 1.0).
+- Statut : proposition architecturale validée, développement non commencé.
+- Objectif : faire évoluer MonAgent vers un orchestrateur multi-LLM.
+- Routage futur par sous-tâche selon les capacités mesurées des modèles.
+- Décomposition des demandes, gestion des dépendances et parallélisation.
+- Validation indépendante et consolidation des résultats.
+- Sélection progressive de fournisseurs selon les critères documentés.
+- Policy Engine et Execution Engine prévus pour renforcer les garde-fous.
+- Benchmark interne prévu avant le routage automatique avancé.
+- La feuille de route comporte huit phases, de l'audit initial à l'amélioration contrôlée.

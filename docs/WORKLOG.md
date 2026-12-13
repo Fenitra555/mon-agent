@@ -180,3 +180,18 @@ Chaque correction doit être accompagnée de :
 - Vérification : accès à la racine et résolution des trois sous-dossiers.
 - Aucun contenu du dossier projects modifié ou supprimé.
 - Protections des chemins conservées.
+
+## 13 décembre 2026 : documentation de l'architecture multi-LLM
+
+- Création de docs/MULTI_LLM_ORCHESTRATION.md.
+- Document de conception version 1.0.
+- Description de l'architecture cible et des composants proposés.
+- Définition des critères de sélection des fournisseurs.
+- Documentation du routage par capacités et de la décomposition des tâches.
+- Définition des benchmarks internes et de la validation multi-modèles.
+- Documentation des budgets, quotas, garde-fous et mécanismes de sécurité.
+- Présentation d'une feuille de route en huit phases.
+- Mise à jour de PROJECT_STATE.md.
+- Aucun code applicatif modifié.
+- Aucun fournisseur supplémentaire intégré.
+- Développement de l'architecture cible non commencé.

@@ -2,6 +2,7 @@ import json
 import logging
 
 from config import (
+    MAX_HISTORY_MESSAGES,
     MAX_TOOL_CALLS,
     MAX_TOOL_ROUNDS,
     MAX_RESPONSE_TOKENS,
@@ -113,6 +114,24 @@ class Orchestrator:
         self.tools = tools or []
         self.tool_executor = executor
 
+    def _trim_history(self):
+        """Supprime les plus anciens tours entiers, garde le système."""
+        while len(self.messages) > MAX_HISTORY_MESSAGES:
+            starts = [
+                i for i, m in enumerate(self.messages)
+                if m["role"] == "user"
+            ]
+
+            if len(starts) > 1:
+                del self.messages[starts[0]:starts[1]]
+                continue
+
+            # Un seul tour, trop long : garder question et réponse.
+            if starts:
+                first = starts[0]
+                self.messages[first + 1:] = self.messages[-1:]
+            break
+
     def _execute_tool(self, name, arguments):
         """Exécute un outil via le gestionnaire local."""
 
@@ -204,6 +223,7 @@ class Orchestrator:
                         "role": "assistant",
                         "content": content,
                     })
+                    self._trim_history()
 
                     return {
                         "content": content,
@@ -221,6 +241,7 @@ class Orchestrator:
                             "Limite d'appels d'outils atteinte."
                         ),
                     })
+                    self._trim_history()
 
                     return {
                         "content": (

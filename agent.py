@@ -1,7 +1,7 @@
 import logging
 import sys
 
-from config import APP_NAME, APP_VERSION
+from config import APP_NAME, APP_VERSION, ROOT_DIR
 from core.orchestrator import Orchestrator
 from core.provider_manager import ProviderManager
 from core.skill_context import load_skills
@@ -9,14 +9,22 @@ from tools.tool_manager import TOOLS, execute_tool
 
 
 # Configuration des journaux
+(ROOT_DIR / "logs").mkdir(exist_ok=True)
+console = logging.StreamHandler(sys.stderr)
+console.setLevel(logging.WARNING)
+console.addFilter(lambda record: not record.exc_info)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     handlers=[
-        logging.FileHandler("logs/agent.log", encoding="utf-8"),
-        logging.StreamHandler(sys.stderr),
+        logging.FileHandler(ROOT_DIR / "logs" / "agent.log", encoding="utf-8"),
+        console,
     ],
 )
+# Ces bibliothèques journalisent les URL (dont l'ID de compte).
+for name in ("httpx", "httpx2", "httpcore", "openai"):
+    logging.getLogger(name).setLevel(logging.WARNING)
 
 logger = logging.getLogger("MonAgent")
 
@@ -27,7 +35,7 @@ def print_help():
 
   /help          Afficher cette aide
   /status        État des fournisseurs
-  /test          Tester réellement les cinq API
+  /test          Tester réellement les API
   /clear         Réinitialiser la conversation
 
   /task auto     Routage automatique

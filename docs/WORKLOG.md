@@ -172,3 +172,11 @@ Chaque correction doit être accompagnée de :
 - Journaux nettoyés.
 - Espace de travail séparé, clés retirées des commandes et masquées.
 - 43 tests réussis, pip-audit sans alerte.
+
+## 13 décembre 2026 : workspace par défaut
+
+- Racine de travail modifiée : ~/mon-agent-workspace -> ~/projects.
+- Vérification : ROOT_DIR correspond à /home/user/projects.
+- Vérification : accès à la racine et résolution des trois sous-dossiers.
+- Aucun contenu du dossier projects modifié ou supprimé.
+- Protections des chemins conservées.

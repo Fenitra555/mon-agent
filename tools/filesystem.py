@@ -6,7 +6,7 @@ AGENT_DIR = Path(__file__).resolve().parent.parent
 
 # Seul dossier accessible aux outils : l'espace de travail.
 ROOT_DIR = Path(
-    os.getenv("MONAGENT_WORKSPACE") or Path.home() / "mon-agent-workspace"
+    os.getenv("MONAGENT_WORKSPACE") or Path.home() / "projects"
 ).expanduser().resolve()
 
 if ROOT_DIR.is_relative_to(AGENT_DIR) or AGENT_DIR.is_relative_to(ROOT_DIR):

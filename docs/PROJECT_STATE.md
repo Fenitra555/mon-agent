@@ -6,6 +6,7 @@
 - core/ : orchestrator, provider_manager, skill_manager,
   capability_router, skill_context.
 - tools/ : tool_manager, filesystem, terminal.
+- Workspace par défaut : ~/projects. MONAGENT_WORKSPACE permet de le remplacer.
 - Limites : 10 cycles et 10 appels d'outils, 40 messages d'historique.
 - Fournisseurs : Groq, Gemini, Cloudflare (testés le 13/12/2026).
 - 43 tests réussis. pip-audit : aucune vulnérabilité connue.

@@ -84,6 +84,7 @@ Première exécution :
 
 * Correction : ajout des tags français dans la fixture.
 
-* Résultat après correction : à confirmer. EOF
-
-
+* Résultat après correction : 17 tests réussis sur 17.
+* SkillManager : 8 tests réussis.
+* CapabilityRouter : 9 tests réussis.
+* Aucun échec.

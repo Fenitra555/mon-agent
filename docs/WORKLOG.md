@@ -60,7 +60,11 @@ modulaire, contrôlé, testable et documenté.
 - Première exécution : 16 réussis, 1 échec.
 - Échec identifié : fixture du test de sécurité ne contenait
   pas les tags français utilisés dans sa demande.
-- Fixture corrigée ; nouvelle validation à effectuer.
+- Fixture corrigée.
+- Nouvelle exécution : 17 tests réussis sur 17.
+- SkillManager : 8/8 tests réussis.
+- CapabilityRouter : 9/9 tests réussis.
+- Phase de validation des tests fondamentaux réussie.
 
 ## Règle de progression
 Une phase n'est considérée comme terminée qu'après :

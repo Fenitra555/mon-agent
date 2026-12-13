@@ -138,3 +138,26 @@ Chaque correction doit être accompagnée de :
 - Mise à jour de WORKLOG.md.
 - Mise à jour de PROJECT_STATE.md si l'état du projet change.
 - Commit Git après validation.
+
+
+### Test ciblé ORC — Limite globale des outils
+
+- Test : test_multiple_tool_calls_per_round.
+- Limite configurée : MAX_TOOL_ROUNDS = 10.
+- Appels demandés par cycle : 3.
+- Appels réellement exécutés : 30.
+- Résultat : échec du test (30 > 10).
+- Défaut confirmé : la limite porte sur les cycles,
+  pas sur le nombre total d'appels individuels.
+- Aucune correction du code source appliquée.
+
+
+### Test ciblé ORC — Limite de l'historique
+
+- Test : test_history_limit.
+- Limite configurée : MAX_HISTORY_MESSAGES = 40.
+- Messages conservés après 45 échanges simulés : 91.
+- Résultat : échec du test (91 > 40).
+- Défaut confirmé : la limite de l'historique n'est
+  pas appliquée par l'orchestrateur.
+- Aucune correction du code source appliquée.

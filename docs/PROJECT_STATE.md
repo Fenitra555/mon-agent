@@ -96,6 +96,7 @@ exécutables.
 ### tests/
 - test_skill_manager.py
 - test_capability_router.py
+- test_orchestrator.py (15 tests)
 
 ### docs/
 - WORKLOG.md : journal de développement.
@@ -118,13 +119,13 @@ exécutables.
 | CapabilityRouter | Présent et testé |
 | Routage multi-skills | Partiellement intégré |
 | Orchestrateur | Présent, à stabiliser |
-| Historique conversationnel | Présent, limites à corriger |
+| Historique conversationnel | Défaut confirmé : 91 messages pour une limite de 40 |
 | Lecture de fichiers | Présente |
 | Écriture de fichiers | Présente, protections à renforcer |
 | Terminal contrôlé | Présent, restrictions à renforcer |
 | Policy Engine indépendant | À construire |
 | Execution Engine indépendant | À construire |
-| Tests automatisés | 17 tests réussis |
+| Tests automatisés | 17 tests initiaux réussis ; 2 nouveaux tests ciblés en échec |
 | Audit de dépendances et CVE | À intégrer |
 | Apprentissage contrôlé | À construire |
 
@@ -147,13 +148,14 @@ et les régressions potentielles.
 ## 7. Constats techniques et risques ouverts
 
 ### Orchestrateur
-- MAX_HISTORY_MESSAGES est déclaré mais son application
-  effective reste à vérifier.
+- MAX_HISTORY_MESSAGES est déclaré à 40 mais n'est pas appliqué :
+  test ciblé = 91 messages conservés.
 - Les appels d'outils sont exécutés directement.
 - La gestion des identifiants de tool calls doit être testée.
 - La gestion des réponses vides et des arguments invalides
   doit être testée.
-- La limite des appels d'outils doit être examinée.
+- MAX_TOOL_ROUNDS limite les cycles, pas les appels individuels :
+  test ciblé = 30 appels pour une limite de 10.
 - Le rollback de l'historique doit être vérifié.
 
 ### ProviderManager
@@ -254,35 +256,49 @@ comme déjà implémentée.
 Branche : master
 
 Commits de référence :
+- c7d433e docs: record initial cross-component audit
+- 1537f4c docs: add persistent project state
 - 19975e2 docs: record successful baseline tests
 - 917d2f9 chore: establish MonAgent MVP baseline
 
-Dernier état connu : working tree propre.
+tat Git actuel :
+- docs/PROJECT_STATE.md : modifié.
+- docs/WORKLOG.md : modifié.
+- tests/test_orchestrator.py : nouveau fichier non suivi.
+- Aucun commit de ces modifications n'a encore été créé.
 
 ## 12. Point de reprise exact
 
 Phase actuelle : Phase 1 — Audit et stabilisation.
 
-Prochaine tâche :
-Auditer en détail core/orchestrator.py, sans le modifier.
+### État des tests Orchestrator
 
-Examiner :
-- Format des messages envoyés aux modèles.
-- Identifiants des tool calls et réponses de rôle tool.
-- Gestion des erreurs et réponses vides.
-- Arguments JSON invalides.
-- Limites des appels d'outils.
-- Application de MAX_HISTORY_MESSAGES.
-- Cohérence du rollback de l'historique.
+15 tests présents dans tests/test_orchestrator.py.
 
-Après cet audit :
-1. Identifier les défauts confirmés.
-2. Définir les tests nécessaires.
-3. Corriger un problème à la fois.
-4. Valider les tests.
-5. Documenter et committer.
+Deux défauts sont confirmés :
+- Historique : 91 messages conservés pour une limite de 40.
+- Outils : 30 appels exécutés pour une limite de 10 cycles.
 
-Ne pas passer à la phase 2 avant validation de la phase 1.
+Les autres tests ciblés ont été créés pour vérifier
+les réponses, les erreurs, les tool calls et le rollback.
+Leur validation complète reste à effectuer.
+
+### Prochaine tâche
+
+1. Examiner le code actuel de core/orchestrator.py.
+2. Définir le contrat exact des limites :
+   - nombre maximal d'appels individuels ;
+   - nombre maximal de cycles ;
+   - nombre maximal de messages conservés.
+3. Définir une stratégie de troncature qui préserve
+   les messages système et les séquences complètes
+   d'appels et de réponses d'outils.
+4. Corriger un défaut à la fois.
+5. Exécuter les tests de régression.
+6. Actualiser WORKLOG.md et PROJECT_STATE.md.
+7. Valider et committer les changements.
+
+Ne pas commencer la phase 2 avant validation de la phase 1.
 
 ## 13. Compléments de l'audit transversal initial
 
@@ -316,8 +332,39 @@ Les principaux modules ont été inspectés en lecture seule.
 - Affichage de certaines erreurs internes à améliorer.
 
 ### Prochaine étape
-tablir et exécuter les tests ciblés de l'orchestrateur
-et du ProviderManager avant de commencer les corrections.
+Corriger les défauts confirmés de l'orchestrateur,
+un problème à la fois, avec tests de régression.
 
 Aucune correction de code issue de cet audit n'a encore
 té appliquée.
+
+
+### Défaut confirmé — Limite globale des outils
+
+Le test test_multiple_tool_calls_per_round a démontré
+que l'orchestrateur peut exécuter 30 appels d'outils
+alors que MAX_TOOL_ROUNDS vaut 10.
+
+La limite actuelle contrôle les cycles de requêtes,
+mais ne limite pas le nombre total d'appels individuels.
+
+Correction nécessaire : introduire une limite globale
+avant chaque exécution d'outil, avec un test de
+régression couvrant plusieurs appels dans un même cycle.
+
+Statut : défaut confirmé, correction non appliquée.
+
+
+### Défaut confirmé — Limite de l'historique
+
+Le test test_history_limit a démontré que
+l'orchestrateur conserve 91 messages alors que
+MAX_HISTORY_MESSAGES est fixé à 40.
+
+La limite déclarée dans config.py n'est pas appliquée.
+
+Correction nécessaire : borner l'historique tout en
+préservant le message système et la cohérence des
+paires de messages utilisateur, assistant et outils.
+
+Statut : défaut confirmé, correction non appliquée.

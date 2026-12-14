@@ -1,29 +1,39 @@
 # MonAgent 0.1
 
-Agent de développement multi-LLM en ligne de commande.
+Agent de développement logiciel multi-LLM en ligne de commande.
+
+## Documentation
+
+- [Architecture actuelle](docs/ARCHITECTURE.md)
+- [Feuille de route et vision](docs/ROADMAP.md)
+- [Journal des versions](docs/CHANGELOG.md)
 
 ## Installation
 
-    python -m venv venv
+    python3 -m venv venv
     . venv/bin/activate
     pip install -r requirements.txt
-    cp .env.example .env    # puis renseigner au moins un fournisseur
+    cp .env.example .env    # renseigner au moins un fournisseur
     python agent.py
 
-## Commandes
+## Utilisation
 
-/help, /status, /test, /clear, /task auto|general|coding|reasoning|fast, /exit
+Commandes : /help, /status, /test, /clear,
+/task auto|general|coding|reasoning|fast, /exit
+
+Ouvrir un seul projet à la fois :
+
+    MONAGENT_WORKSPACE=~/projects/nom python agent.py
+
+Sans cette variable, les outils accèdent à tout ~/projects.
+Saisir une demande sur une seule ligne : un collage de plusieurs
+lignes devient plusieurs demandes.
 
 ## Clés API
 
-Une clé absente désactive son fournisseur. Redémarrer après avoir
-modifié .env. Un nouveau fournisseur compatible OpenAI s'ajoute dans
-PROVIDERS (config.py).
-
-## Espace de travail
-
-Les outils n'accèdent qu'à ~/projects (ou MONAGENT_WORKSPACE).
-Y placer des COPIES de projets, sans secrets.
+Elles restent dans .env (jamais versionné). Une clé absente désactive son
+fournisseur. Redémarrer après modification. Un nouveau fournisseur
+compatible OpenAI s'ajoute dans PROVIDERS (config.py).
 
 ## Skills (facultatifs)
 
@@ -36,11 +46,23 @@ Un dossier skills/<nom>/SKILL.md :
     ---
     Instructions.
 
-tags est facultatif. Au plus 2 skills par demande. Un skill cassé est ignoré.
+tags est facultatif. Au plus 2 skills et 10 000 caractères par demande.
+Un skill absent ou cassé est ignoré.
 
-## Sécurité
+## Sécurité : à lire
 
-- Commandes en liste blanche, confirmation avant exécution et écriture.
+- Commandes en liste blanche ; confirmation avant exécution et écriture.
 - Ce n'est PAS un bac à sable : les tests lancés par l'agent exécutent du
-  code avec vos droits et peuvent lire vos fichiers. Lire avant d'accepter.
-- Les fichiers lus sont envoyés au fournisseur LLM.
+  code avec vos droits et peuvent lire vos fichiers, dont .env.
+- Les fichiers lus sont envoyés au fournisseur LLM. Seuls .env, .git,
+  *.pem et *.key sont bloqués : retirer les autres secrets du projet.
+- Travailler sur une copie ou un dépôt Git propre.
+
+## Tests
+
+    python -m unittest discover -s tests -v
+
+Les Traceback affichés par les tests d'erreur sont normaux.
+Vulnérabilités publiées des dépendances :
+
+    pip install pip-audit && pip-audit -r requirements.txt

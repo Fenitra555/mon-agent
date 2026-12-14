@@ -51,11 +51,18 @@ Un skill absent ou cassé est ignoré.
 ## Sécurité : à lire
 
 - Commandes en liste blanche ; confirmation avant exécution et écriture.
+- Les tests lancés par l'agent sont désactivés. Pour un projet de
+  confiance : MONAGENT_ALLOW_TESTS=1 python agent.py nom
 - Ce n'est PAS un bac à sable : les tests lancés par l'agent exécutent du
   code avec vos droits et peuvent lire vos fichiers, dont .env.
 - Les fichiers lus sont envoyés au fournisseur LLM. Seuls .env, .git,
   *.pem et *.key sont bloqués : retirer les autres secrets du projet.
 - Travailler sur une copie ou un dépôt Git propre.
+
+## Projet d'essai
+
+    python scripts/create_sandbox.py
+    python agent.py bac-a-sable
 
 ## Tests
 

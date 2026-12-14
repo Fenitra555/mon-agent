@@ -1,9 +1,11 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from tools.filesystem import write_file
+from tools.policy import check_command
 
 
 class TestBackup(unittest.TestCase):
@@ -46,6 +48,20 @@ class TestBackup(unittest.TestCase):
         with patch("shutil.copy2", side_effect=OSError("disque plein")):
             self.assertIn("Erreur", self.write("o"))
         self.assertEqual(self.file.read_text(encoding="utf-8"), "avant")
+
+
+class TestAgentTests(unittest.TestCase):
+
+    command = ["python", "-m", "unittest"]
+
+    def test_disabled_by_default(self):
+        with patch.dict(os.environ, {"MONAGENT_ALLOW_TESTS": ""}):
+            with self.assertRaises(PermissionError):
+                check_command(self.command)
+
+    def test_explicit_opt_in(self):
+        with patch.dict(os.environ, {"MONAGENT_ALLOW_TESTS": "1"}):
+            check_command(self.command)
 
 
 if __name__ == "__main__":

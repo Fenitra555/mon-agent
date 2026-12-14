@@ -1,10 +1,14 @@
 # Journal des versions
 
-## 0.3 (en cours)
+## 0.3
 
 - Permissions regroupées dans tools/policy.py.
 - Sauvegarde dans backups/ avant d'écraser un fichier.
 - Commandes, refus et écritures tracés dans logs/agent.log.
+- Tests lancés par l'agent désactivés par défaut.
+- Aperçu : signale le saut de ligne final ajouté ou supprimé.
+- Projet factice : scripts/create_sandbox.py.
+- Isolation réelle des processus : reportée.
 
 ## 0.2 (en cours)
 

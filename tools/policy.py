@@ -50,6 +50,11 @@ def check_command(args):
     if name in ("python", "python3"):
         if rest[:2] != ["-m", "unittest"]:
             raise PermissionError("seul « python -m unittest » est permis")
+        if os.getenv("MONAGENT_ALLOW_TESTS") != "1":
+            raise PermissionError(
+                "tests désactivés ; l'utilisateur doit relancer avec "
+                "MONAGENT_ALLOW_TESTS=1"
+            )
         rest, allowed = rest[2:], TEST_FLAGS.__contains__
     elif name == "git":
         if not rest or rest[0] not in GIT_COMMANDS:

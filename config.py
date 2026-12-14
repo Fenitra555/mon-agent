@@ -8,7 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parent
 load_dotenv(ROOT_DIR / ".env", override=False)
 
 APP_NAME = "MonAgent"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.3.0"
 
 REQUEST_TIMEOUT = 60
 MAX_TOOL_ROUNDS = 10

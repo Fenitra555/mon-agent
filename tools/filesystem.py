@@ -54,6 +54,10 @@ def write_file(path, content):
         for line in difflib.unified_diff(
                 before.splitlines(), content.splitlines(), lineterm=""):
             print(repr(line)[1:-1])
+        ended = before.endswith("\n")
+        if before and ended != content.endswith("\n"):
+            print("[!] Saut de ligne final",
+                  "supprimé" if ended else "ajouté")
 
         if not confirm("Autoriser cette écriture ? (o/N) "):
             return "Écriture refusée par l'utilisateur."

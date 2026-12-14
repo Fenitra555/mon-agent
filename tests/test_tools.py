@@ -32,5 +32,26 @@ class TestToolSecurity(unittest.TestCase):
                     resolve_safe_path(path)
 
 
+
+    def test_large_output_is_bounded(self):
+        import tempfile
+        from pathlib import Path
+        from tools.terminal import MAX_OUTPUT_BYTES
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            big = root / "big.txt"
+            big.write_text(
+                "A" * (MAX_OUTPUT_BYTES + 1000),
+                encoding="utf-8",
+            )
+            with patch("tools.policy.ROOT_DIR", root), \
+                 patch("tools.terminal.ROOT_DIR", root), \
+                 patch("builtins.input", return_value="o"):
+                result = run_terminal("cat big.txt")
+
+        self.assertIn("tronquée", result)
+
+
 if __name__ == "__main__":
     unittest.main()

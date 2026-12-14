@@ -3,11 +3,15 @@ import os
 import shlex
 import subprocess
 import sys
+import tempfile
 
 from tools.console import confirm
 from tools.policy import ROOT_DIR, check_command
 
 logger = logging.getLogger("MonAgent.Actions")
+
+MAX_OUTPUT_BYTES = 100_000
+MAX_OUTPUT_CHARS = 8_000
 
 
 def run_terminal(command):
@@ -30,17 +34,33 @@ def run_terminal(command):
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TERM")
                if k in os.environ}
 
-        result = subprocess.run(
-            args, cwd=ROOT_DIR, capture_output=True, text=True,
-            timeout=60, stdin=subprocess.DEVNULL, env=env,
-        )
-        output = result.stdout
-        if result.stderr:
-            output += "\n" + result.stderr
+        with tempfile.TemporaryFile(mode="w+b") as output:
+            result = subprocess.run(
+                args, cwd=ROOT_DIR,
+                stdout=output, stderr=subprocess.STDOUT,
+                timeout=60, stdin=subprocess.DEVNULL, env=env,
+            )
+            output.seek(0)
+            data = output.read(MAX_OUTPUT_BYTES)
+            truncated = bool(output.read(1))
+
+        text = data.decode("utf-8", errors="replace")
+        notices = []
+        if truncated:
+            notices.append(
+                f"[... sortie tronquée à {MAX_OUTPUT_BYTES} octets ...]"
+            )
+        if len(text) > MAX_OUTPUT_CHARS:
+            text = text[:MAX_OUTPUT_CHARS]
+            notices.append(
+                f"[... affichage limité à {MAX_OUTPUT_CHARS} caractères ...]"
+            )
+        if notices:
+            text = text + "\n" + "\n".join(notices)
 
         return (
             f"Code de sortie : {result.returncode}\n"
-            + (output[:8000] or "(Aucune sortie)")
+            + (text or "(Aucune sortie)")
         )
 
     except PermissionError as error:

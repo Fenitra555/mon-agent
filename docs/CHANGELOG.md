@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.3 (en cours)
+
+- Permissions regroupées dans tools/policy.py.
+- Sauvegarde dans backups/ avant d'écraser un fichier.
+- Commandes, refus et écritures tracés dans logs/agent.log.
+
 ## 0.2 (en cours)
 
 - Choix du projet au lancement : python agent.py <nom>.

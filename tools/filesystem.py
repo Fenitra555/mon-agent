@@ -1,37 +1,22 @@
 import difflib
-import os
-from pathlib import Path
+import logging
+import shutil
+from datetime import datetime
 
 from tools.console import confirm
+from tools.policy import AGENT_DIR, ROOT_DIR, resolve_safe_path
 
-AGENT_DIR = Path(__file__).resolve().parent.parent
-
-# Seul dossier accessible aux outils : l'espace de travail.
-ROOT_DIR = Path(
-    os.getenv("MONAGENT_WORKSPACE") or Path.home() / "projects"
-).expanduser().resolve()
-
-if ROOT_DIR.is_relative_to(AGENT_DIR) or AGENT_DIR.is_relative_to(ROOT_DIR):
-    raise RuntimeError("L'espace de travail doit être séparé de l'agent.")
-
-ROOT_DIR.mkdir(parents=True, exist_ok=True)
+logger = logging.getLogger("MonAgent.Actions")
+BACKUP_DIR = AGENT_DIR / "backups"  # hors de portée des outils
 
 
-def resolve_safe_path(path):
-    """Refuse l'extérieur du projet, .git et les secrets."""
-    root = ROOT_DIR.resolve()
-    target = (root / path).resolve()  # suit les liens symboliques
-
-    if not target.is_relative_to(root):
-        raise PermissionError("Accès refusé : chemin hors du projet.")
-
-    for part in (*target.relative_to(root).parts, Path(path).name):
-        part = part.lower()
-        if (part == ".git" or part == ".env" or part.startswith(".env.")
-                or part.endswith((".pem", ".key"))):
-            raise PermissionError(f"Accès protégé : {part}")
-
-    return target
+def backup(target):
+    """Copie l'ancienne version avant de l'écraser."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    copy = BACKUP_DIR / ROOT_DIR.name / stamp / target.relative_to(ROOT_DIR)
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(target, copy)
+    logger.info("Sauvegarde : %s", copy)
 
 
 def read_file(path):
@@ -73,7 +58,11 @@ def write_file(path, content):
         if not confirm("Autoriser cette écriture ? (o/N) "):
             return "Écriture refusée par l'utilisateur."
 
+        if target.exists():
+            backup(target)  # si elle échoue, rien n'est écrit
+
         target.write_text(content, encoding="utf-8")
+        logger.info("Écriture : %s", target)
         return "Succès : fichier écrit."
 
     except Exception as error:

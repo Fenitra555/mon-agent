@@ -18,7 +18,8 @@ openai 3.68.0, python-dotenv 1.2.4, unittest, Git.
 | core/skill_manager.py | Découverte et validation des skills |
 | core/capability_router.py | Choix lexical des skills |
 | core/skill_context.py | Ajout des skills au contexte |
-| tools/filesystem.py | Lecture, écriture, chemins autorisés |
+| tools/policy.py | Permissions : chemins et commandes |
+| tools/filesystem.py | Lecture, écriture, sauvegarde |
 | tools/terminal.py | Commandes en liste blanche |
 | tools/tool_manager.py | Distribution des outils, masquage des clés |
 
@@ -45,9 +46,9 @@ Retirés : GitHub Models (service retiré), NVIDIA NIM (410 Gone).
 
 ## Faiblesses connues
 
-- Permissions dispersées dans les outils, pas de Policy Engine.
+- Policy Engine minimal (chemins et commandes).
 - Terminal contrôlé mais non isolé.
-- Pas de sauvegarde avant écriture.
+- Sauvegardes sans nettoyage ni commande de restauration.
 - Sortie des commandes limitée après capture.
 - Même ordre de fournisseurs pour toutes les tâches.
 - Fallback : seule l'erreur 401 a un traitement particulier.

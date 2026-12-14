@@ -24,8 +24,8 @@ fonctionnent.
 | core/capability_router.py | Choix lexical des skills |
 | core/skill_context.py | Ajout des skills au contexte (jamais dans l'historique) |
 | tools/policy.py | Permissions : chemins et commandes en liste blanche |
-| tools/filesystem.py | Lecture, écriture, sauvegarde avant écrasement |
-| tools/terminal.py | Commandes en liste blanche avec confirmation |
+| tools/filesystem.py | Lecture, écriture, sauvegarde avant écrasement, rotation (50/projet), liste et restauration |
+| tools/terminal.py | Commandes en liste blanche, confirmation, sortie bornée |
 | tools/tool_manager.py | Distribution des outils et masquage des clés |
 | scripts/create_sandbox.py | Projet factice `bac-a-sable` pour les essais |
 
@@ -91,9 +91,9 @@ Retirés ou remplacés : GitHub Models (service retiré).
 ## Faiblesses connues
 
 - Policy Engine minimal (chemins et commandes, pas d'isolation OS).
-- Terminal contrôlé mais non isolé ; sortie capturée en mémoire avant
-  troncature.
-- Sauvegardes sans rotation ni commande de restauration.
+- Terminal contrôlé mais non isolé ; sortie redirigée vers un fichier
+  temporaire et lue de façon bornée.
+- Sauvegardes : rotation (50/projet), liste et restauration disponibles.
 - Pas encore de `core/model_router.py` (0.6) : le routage est par
   fournisseur et non par modèle, coût ou latence.
 - `NVIDIA_FAST_MODEL` est chargé dans la liste `preferred` mais n'est

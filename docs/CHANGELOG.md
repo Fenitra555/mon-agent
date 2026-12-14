@@ -1,5 +1,23 @@
 # Journal des versions
 
+## 0.4.1 - 2026-12-14
+
+- `tools/filesystem.py` : rotation des sauvegardes
+  (`MAX_BACKUPS_PER_PROJECT = 50`), `list_backups()` et
+  `restore_file()` (diff, confirmation, sauvegarde de l'état courant
+  avant écrasement).
+- `tools/terminal.py` : sortie redirigée vers un fichier temporaire et
+  lue de façon bornée (`MAX_OUTPUT_BYTES = 100_000`,
+  `MAX_OUTPUT_CHARS = 8_000`) ; notices de troncature et de limitation
+  conservées en fin de sortie.
+- `tools/tool_manager.py` : outils `list_backups` et `restore_file`
+  exposés au modèle.
+- Tests : `tests/test_backups.py` (rotation, liste, restauration,
+  refus, identifiant inconnu) et `test_large_output_is_bounded` dans
+  `tests/test_tools.py`.
+- Documentation : ARCHITECTURE, ROADMAP (0.3 complété), README.
+
+
 ## 0.4.0 - 2026-12-14
 
 - `config.py` : chargement dynamique de `.env` via `reload_env()`,

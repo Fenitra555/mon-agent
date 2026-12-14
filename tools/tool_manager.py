@@ -1,6 +1,11 @@
 import os
 
-from tools.filesystem import read_file, write_file
+from tools.filesystem import (
+    list_backups,
+    read_file,
+    restore_file,
+    write_file,
+)
 from tools.terminal import run_terminal
 
 
@@ -74,6 +79,52 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_backups",
+            "description": (
+                "Liste les sauvegardes disponibles pour un fichier "
+                "du projet. Retourne les identifiants de sauvegarde."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "Chemin relatif du fichier."
+                    }
+                },
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "restore_file",
+            "description": (
+                "Restaure un fichier depuis une sauvegarde après "
+                "confirmation. Sans identifiant, restaure la plus récente."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "description": "Chemin relatif du fichier."
+                    },
+                    "stamp": {
+                        "type": "string",
+                        "description": "Identifiant de sauvegarde (optionnel)."
+                    },
+                },
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
 
 
@@ -89,6 +140,12 @@ def execute_tool(name, args):
 
 def _dispatch(name, args):
     """Point d'entrée unique pour tous les outils."""
+
+    if name == "list_backups":
+        return list_backups(args.get("path", ""))
+
+    if name == "restore_file":
+        return restore_file(args.get("path", ""), args.get("stamp"))
 
     if name == "run_terminal":
         return run_terminal(args.get("command", ""))

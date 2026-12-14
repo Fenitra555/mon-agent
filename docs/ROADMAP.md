@@ -21,12 +21,13 @@ puissant. Une réponse de LLM n'est jamais une preuve de réussite.
 
 Sortie : une analyse de projet ne demande que les confirmations o/N.
 
-### 0.3 : permissions et exécution (avant tout parallélisme)
+### 0.3 : permissions et exécution (complété sauf isolation OS)
 - Policy Engine : actions, fichiers, confirmations, refus.
-- Execution Engine et isolation réelle des processus.
-- Sauvegarde avant écriture, traces des actions.
-
-Sortie : chaque règle a un test d'attaque.
+- Sauvegarde avant écriture, rotation (50/projet), liste et
+  restauration, traces des actions.
+- Terminal : liste blanche, confirmation, sortie bornée.
+- Reste : isolation réelle des processus (hors PRoot).
+- Tests : test_injection, test_policy, test_backups, test_tools.
 
 ### 0.4 : fournisseurs (en cours, 6 fournisseurs actifs)
 - Fait : Groq, Gemini, Cloudflare Workers AI, Cohere, OpenRouter,

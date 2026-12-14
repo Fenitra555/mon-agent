@@ -22,7 +22,7 @@ PROVIDERS (config.py).
 
 ## Espace de travail
 
-Les outils n'accèdent qu'à ~/mon-agent-workspace (ou MONAGENT_WORKSPACE).
+Les outils n'accèdent qu'à ~/projects (ou MONAGENT_WORKSPACE).
 Y placer des COPIES de projets, sans secrets.
 
 ## Skills (facultatifs)

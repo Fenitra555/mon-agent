@@ -1,55 +1,101 @@
-# Architecture actuelle (0.1)
+# Architecture actuelle (0.4.0)
 
 Ce document décrit uniquement ce qui existe. La cible est dans ROADMAP.md.
 
 ## Environnement
 
 Debian 13 PRoot sur Android (Linux Installer), Python 3.13,
-openai 3.68.0, python-dotenv 1.2.4, unittest, Git.
+openai 3.68.0, httpx 0.29.0, httpx2 2.18.1, python-dotenv 1.2.4,
+unittest, Git.
+
+Note PRoot : le résolveur DNS doit être présent dans `/etc/resolv.conf`
+(ou fourni par Linux Installer) pour que `curl`, `pip` et les SDK
+fonctionnent.
 
 ## Modules
 
 | Module | Rôle |
 |---|---|
-| agent.py | Interface en ligne de commande |
-| config.py | Réglages, fournisseurs, modèles |
-| core/orchestrator.py | Dialogue, outils, historique |
-| core/provider_manager.py | Fournisseurs et fallback |
+| agent.py | Interface CLI et commandes `/status`, `/test`, `/reload`, `/task`, `/clear`, `/help`, `/exit` |
+| config.py | Chargement dynamique de `.env` via `reload_env()`, description des 6 fournisseurs, `get_system_status()` |
+| core/orchestrator.py | Dialogue, outils, historique, réduction des tours, rollback en cas d'erreur |
+| core/provider_manager.py | Ordre des fournisseurs par tâche (`TASK_ROUTING`) et fallback |
 | core/skill_manager.py | Découverte et validation des skills |
 | core/capability_router.py | Choix lexical des skills |
-| core/skill_context.py | Ajout des skills au contexte |
-| tools/policy.py | Permissions : chemins et commandes |
-| tools/filesystem.py | Lecture, écriture, sauvegarde |
-| tools/terminal.py | Commandes en liste blanche |
-| tools/tool_manager.py | Distribution des outils, masquage des clés |
+| core/skill_context.py | Ajout des skills au contexte (jamais dans l'historique) |
+| tools/policy.py | Permissions : chemins et commandes en liste blanche |
+| tools/filesystem.py | Lecture, écriture, sauvegarde avant écrasement |
+| tools/terminal.py | Commandes en liste blanche avec confirmation |
+| tools/tool_manager.py | Distribution des outils et masquage des clés |
+| scripts/create_sandbox.py | Projet factice `bac-a-sable` pour les essais |
+
+## Détection de tâche
+
+`detect_task()` normalise le texte (NFKD, minuscules, suppression des
+accents), tokenise avec `[a-z0-9]+`, puis compare les mots avec des
+frontières de mots et des pluriels simples (`mot`, `mots`, `motes`).
+Cela évite les faux positifs du type `api` dans `rapidement`.
+
+Catégories : `coding`, `reasoning`, `fast`, `general`.
 
 ## Déroulement d'une demande
 
-1. Catégorie de tâche détectée par mots-clés.
-2. Skills utiles ajoutés au message système (non conservés).
-3. Appel du fournisseur, avec remplacement en cas d'échec.
-4. Outils exécutés après contrôles et confirmations.
-5. Historique réduit par tours entiers.
+1. `detect_task()` choisit la catégorie (ou `/task` l'impose).
+2. `load_skills()` ajoute les skills utiles au message système,
+   uniquement pour l'envoi, jamais dans l'historique.
+3. `ProviderManager.get_candidates(task)` ordonne les fournisseurs
+   actifs selon `TASK_ROUTING`, puis complète avec les autres actifs.
+4. Fallback :
+   - `401` / `403` (clé invalide) : arrêt des modèles du fournisseur,
+     passage au fournisseur suivant ;
+   - `400` / `404` / `429` / `5xx` / timeout / réseau : passage au
+     modèle suivant, puis au fournisseur suivant.
+5. Outils exécutés après contrôles de politique et confirmation
+   utilisateur (`o/N`). Chaque `tool_call` reçoit une réponse, même
+   en cas de refus ou de limite.
+6. Historique réduit par tours entiers ; en cas d'erreur fournisseur,
+   l'historique est restauré à son état précédent.
+
+## Gestion des clés
+
+- `config.reload_env()` recharge `.env` à chaud : ajout, modification
+  ou suppression d'une clé. Une clé absente désactive simplement le
+  fournisseur concerné (`enabled=False`), sans exception.
+- Cloudflare exige `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`.
+- NVIDIA lit `NVIDIA_MODEL` et `NVIDIA_FAST_MODEL` depuis `.env`,
+  puis complète avec deux modèles par défaut.
+- `tools/tool_manager.py` masque les valeurs d'environnement sensibles
+  (`*_API_KEY`, `*_TOKEN`, `*_ACCOUNT_ID`) dans les résultats renvoyés
+  au modèle.
 
 ## Limites
 
-10 cycles, 10 appels d'outils, 40 messages d'historique,
+10 cycles d'outils, 10 appels d'outils, 40 messages d'historique,
 4096 tokens de réponse.
 
-## Fournisseurs (vérifiés le 13/12/2026)
+## Fournisseurs (vérifiés le 14/12/2026)
 
-- Groq : gpt-oss-120b, gpt-oss-20b.
-- Gemini : gemini-3.5-flash-lite.
-- Cloudflare : glm-4.7-flash, llama-3.3-70b-instruct-fp8-fast.
+- Groq : `openai/gpt-oss-120b`, `openai/gpt-oss-20b`.
+- Gemini : `gemini-3.5-flash-lite`.
+- Cloudflare Workers AI : `@cf/zai-org/glm-4.7-flash`,
+  `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+- Cohere : `command-a-03-2025`, `command-r-plus-08-2024`.
+- OpenRouter : `openai/gpt-oss-120b`,
+  `meta-llama/llama-3.3-70b-instruct:free`.
+- NVIDIA : `NVIDIA_MODEL`, `NVIDIA_FAST_MODEL` (lus depuis `.env`),
+  puis `meta/llama-3.3-70b-instruct`,
+  `meta/llama-3.1-8b-instruct`.
 
-Retirés : GitHub Models (service retiré), NVIDIA NIM (410 Gone).
+Retirés ou remplacés : GitHub Models (service retiré).
 
 ## Faiblesses connues
 
-- Policy Engine minimal (chemins et commandes).
-- Terminal contrôlé mais non isolé.
-- Sauvegardes sans nettoyage ni commande de restauration.
-- Sortie des commandes limitée après capture.
-- Même ordre de fournisseurs pour toutes les tâches.
-- Fallback : seule l'erreur 401 a un traitement particulier.
-- Détection de tâche approximative (« rapidement » contient « api »).
+- Policy Engine minimal (chemins et commandes, pas d'isolation OS).
+- Terminal contrôlé mais non isolé ; sortie capturée en mémoire avant
+  troncature.
+- Sauvegardes sans rotation ni commande de restauration.
+- Pas encore de `core/model_router.py` (0.6) : le routage est par
+  fournisseur et non par modèle, coût ou latence.
+- `NVIDIA_FAST_MODEL` est chargé dans la liste `preferred` mais n'est
+  pas encore différencié par tâche.
+- Détection de tâche heuristique lexicale.

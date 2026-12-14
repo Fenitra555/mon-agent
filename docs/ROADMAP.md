@@ -28,9 +28,13 @@ Sortie : une analyse de projet ne demande que les confirmations o/N.
 
 Sortie : chaque règle a un test d'attaque.
 
-### 0.4 : fournisseurs
-- Commencer par 4 ou 5 fiables, viser 10 ensuite.
-- Candidats : OpenRouter, Cohere, Z.ai, SenseNova.
+### 0.4 : fournisseurs (en cours, 6 fournisseurs actifs)
+- Fait : Groq, Gemini, Cloudflare Workers AI, Cohere, OpenRouter,
+  NVIDIA (clés lues dans `.env`, rechargement à chaud via `/reload`,
+  fallback étendu, `TASK_ROUTING` par tâche).
+- Reste : différencier les modèles par tâche (`NVIDIA_FAST_MODEL`),
+  benchmark 0.5 puis `core/model_router.py` (0.6).
+- Candidats suivants : Z.ai, SenseNova.
 - Uniformiser les erreurs, centraliser la configuration.
 
 Critères : API documentée et compatible, offre gratuite durable et sans

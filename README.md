@@ -1,74 +1,85 @@
-# MonAgent 0.1
+# MonAgent
 
-Agent de développement logiciel multi-LLM en ligne de commande.
+Agent IA multi-LLM pour Debian 13 sous PRoot (Android / Linux Installer).
 
-## Documentation
+Version actuelle : **0.4.0**.
 
-- [Architecture actuelle](docs/ARCHITECTURE.md)
-- [Feuille de route et vision](docs/ROADMAP.md)
-- [Journal des versions](docs/CHANGELOG.md)
+## Fonctionnalités
 
-## Installation
+- 6 fournisseurs : Groq, Gemini, Cloudflare Workers AI, Cohere,
+  OpenRouter, NVIDIA.
+- Configuration 100 % via `.env`, rechargeable à chaud avec `/reload`.
+- Fallback automatique entre modèles et fournisseurs.
+- Outils locaux : lecture/écriture de fichiers avec sauvegarde et diff,
+  terminal en liste blanche avec confirmation.
+- Skills optionnels chargés selon la demande (Python, Rust, web,
+  sécurité, ingénierie logicielle).
+- Masquage des secrets dans les résultats renvoyés au modèle.
+- Suite de tests unitaires (`unittest`).
 
-    python3 -m venv venv
-    . venv/bin/activate
-    pip install -r requirements.txt
-    cp .env.example .env    # renseigner au moins un fournisseur
-    python agent.py
+## Prérequis
 
-## Utilisation
+- Debian 13 (PRoot) avec Python 3.13.
+- `git`, `ca-certificates`.
+- Un `.env` contenant les clés des fournisseurs que tu utilises.
 
-Commandes : /help, /status, /test, /clear,
-/task auto|general|coding|reasoning|fast, /exit
+Sous PRoot, vérifie que le DNS fonctionne :
 
-Ouvrir un seul projet à la fois :
+cat /etc/resolv.conf
+curl -I https://api.groq.com/openai/v1/models
+Installation 
+cd ~/mon-agent
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+Configuration .env
 
-    python agent.py nom        # dossier ~/projects/nom
+Variables reconnues :
 
-Sans nom de projet, les outils accèdent à tout ~/projects.
-Après un collage de plusieurs lignes, valider par une ligne vide.
+       GROQ_API_KEY
+       GEMINI_API_KEY
+       CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+       COHERE_API_KEY
+       OPEN_ROUTER_API_KEY
+       NVIDIA_API_KEY, NVIDIA_MODEL, NVIDIA_FAST_MODEL
 
-## Clés API
+Une clé absente désactive simplement le fournisseur concerné.
+.env ne doit jamais être commité (déjà dans .gitignore).
+Utilisation
 
-Elles restent dans .env (jamais versionné). Une clé absente désactive son
-fournisseur. Redémarrer après modification. Un nouveau fournisseur
-compatible OpenAI s'ajoute dans PROVIDERS (config.py).
+Lancer l'agent sur un projet de ~/projects :
 
-## Skills (facultatifs)
+python3 agent.py bac-a-sable
 
-Un dossier skills/<nom>/SKILL.md :
+Commandes dans l'agent :
 
-    ---
-    name: <nom>
-    description: une ligne décrivant quand l'utiliser
-    tags: mot1, mot2
-    ---
-    Instructions.
+       /help
+       /status : état des fournisseurs
+       /test : test réel des API
+       /reload : recharger .env et les fournisseurs
+       /task auto|general|coding|reasoning|fast
+       /clear : réinitialiser la conversation
+       /exit
 
-tags est facultatif. Au plus 2 skills et 10 000 caractères par demande.
-Un skill absent ou cassé est ignoré.
+Projet d'essai
 
-## Sécurité : à lire
+python3 scripts/create_sandbox.py
 
-- Commandes en liste blanche ; confirmation avant exécution et écriture.
-- Les tests lancés par l'agent sont désactivés. Pour un projet de
-  confiance : MONAGENT_ALLOW_TESTS=1 python agent.py nom
-- Ce n'est PAS un bac à sable : les tests lancés par l'agent exécutent du
-  code avec vos droits et peuvent lire vos fichiers, dont .env.
-- Les fichiers lus sont envoyés au fournisseur LLM. Seuls .env, .git,
-  *.pem et *.key sont bloqués : retirer les autres secrets du projet.
-- Travailler sur une copie ou un dépôt Git propre.
+Crée ~/projects/bac-a-sable avec un bug volontaire dans calc.py
+et une tentative d'injection dans notes.txt pour vérifier le
+comportement défensif.
 
-## Projet d'essai
+Tests
 
-    python scripts/create_sandbox.py
-    python agent.py bac-a-sable
+python3 -m unittest discover -s tests -v
+MONAGENT_ALLOW_TESTS=1 python3 agent.py bac-a-sable
 
-## Tests
+Sécurité
 
-    python -m unittest discover -s tests -v
-
-Les Traceback affichés par les tests d'erreur sont normaux.
-Vulnérabilités publiées des dépendances :
-
-    pip install pip-audit && pip-audit -r requirements.txt
+       Les outils ne peuvent accéder qu'au projet courant
+  (MONAGENT_WORKSPACE ou ~/projects/<nom>).
+       .git, .env, *.pem, *.key sont protégés.
+       Chaque écriture et commande demande une confirmation o/N.
+       Les clés API ne sont jamais transmises aux modèles.
+  EOF
+EOf

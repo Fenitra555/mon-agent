@@ -1,5 +1,7 @@
 import json
 import logging
+import re
+import unicodedata
 
 from config import (
     MAX_HISTORY_MESSAGES,
@@ -43,10 +45,38 @@ Tu dois être rigoureux, méthodique et efficace.
 """
 
 
+def _normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower())
+    return "".join(
+        char for char in text
+        if not unicodedata.combining(char)
+    )
+
+
+def _matches(text: str, words: list[str]) -> bool:
+    normalized = _normalize(text)
+    tokens = set(re.findall(r"[a-z0-9]+", normalized))
+
+    for word in words:
+        norm_word = _normalize(word)
+
+        if " " in norm_word:
+            if norm_word in normalized:
+                return True
+            continue
+
+        if (
+            norm_word in tokens
+            or (norm_word + "s") in tokens
+            or (norm_word + "es") in tokens
+        ):
+            return True
+
+    return False
+
+
 def detect_task(text):
     """Détection heuristique de la catégorie de tâche."""
-
-    content = text.lower()
 
     coding_words = [
         "python", "javascript", "programmation",
@@ -57,25 +87,27 @@ def detect_task(text):
     ]
 
     reasoning_words = [
-        "démontrer", "raisonnement", "analyser",
-        "analyse approfondie", "comparer",
-        "architecture", "mathématique",
-        "algorithme", "optimisation",
+        "démontrer", "démontre", "raisonnement",
+        "raisonner", "analyser", "analyse",
+        "analyse approfondie", "comparer", "compare",
+        "comparaison", "architecture",
+        "mathématique", "algorithme",
+        "optimisation", "optimiser",
         "stratégie", "pourquoi",
     ]
 
     fast_words = [
         "rapidement", "brièvement", "résume",
-        "résumé", "définition", "traduire",
+        "résumé", "définition", "définir", "traduire",
     ]
 
-    if any(word in content for word in coding_words):
+    if _matches(text, coding_words):
         return "coding"
 
-    if any(word in content for word in reasoning_words):
+    if _matches(text, reasoning_words):
         return "reasoning"
 
-    if any(word in content for word in fast_words):
+    if _matches(text, fast_words):
         return "fast"
 
     return "general"

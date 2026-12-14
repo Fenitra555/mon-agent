@@ -1,5 +1,26 @@
 # Journal des versions
 
+## 0.4.0 - 2026-12-14
+
+- `config.py` : chargement dynamique de `.env` via `reload_env()`,
+  suppression propre des clés retirées, ajout de Cohere, OpenRouter
+  et NVIDIA (en plus de Groq, Gemini, Cloudflare).
+- `core/provider_manager.py` : `TASK_ROUTING` par tâche, fallback
+  étendu (401/403 arrêt du fournisseur ; 400/404/429/5xx/timeout
+  passage au modèle ou fournisseur suivant), `status_code` conservé
+  dans `last_errors`.
+- `core/orchestrator.py` : `detect_task()` normalise (NFKD),
+  tokenise et gère frontières de mots et pluriels simples.
+  `rapidement` n'est plus classé `coding`.
+- `agent.py` : commande `/reload` pour recharger `.env` et les
+  fournisseurs à chaud ; version 0.4.0.
+- Tests : ajout de `test_task_detection_word_boundaries_and_plurals`,
+  `test_reload_env_removes_deleted_key`, `test_404_skips_to_next_model`.
+  Suite complète : 53 tests.
+- Environnement : résolveur DNS `/etc/resolv.conf` rétabli et `httpx`
+  installé dans le venv (hors code, nécessaire sous PRoot).
+
+
 ## 0.3
 
 - Permissions regroupées dans tools/policy.py.

@@ -88,6 +88,17 @@ class TestOrchestrator(unittest.TestCase):
             "general",
         )
 
+
+    def test_task_detection_word_boundaries_and_plurals(self):
+        self.assertEqual(
+            detect_task("Explique rapidement ceci"),
+            "fast",
+        )
+        self.assertEqual(
+            detect_task("Compare ces architectures"),
+            "reasoning",
+        )
+
     def test_invalid_task_falls_back_to_general(self):
         result = self.orchestrator.ask(
             "Bonjour",

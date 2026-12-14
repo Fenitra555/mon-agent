@@ -48,6 +48,7 @@ def print_help():
   /help          Afficher cette aide
   /status        État des fournisseurs
   /test          Tester réellement les API
+  /reload        Recharger .env et les fournisseurs
   /clear         Réinitialiser la conversation
 
   /task auto     Routage automatique
@@ -148,6 +149,12 @@ def main():
 
             elif command == "/test":
                 test_providers(manager)
+                continue
+
+            elif command == "/reload":
+                manager.refresh()
+                print("[OK] Configuration .env rechargée.")
+                show_status(manager)
                 continue
 
             elif command == "/clear":

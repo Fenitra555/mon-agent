@@ -10,7 +10,10 @@ TOOLS = [
         "function": {
             "name": "run_terminal",
             "description": (
-                "Exécute une commande autorisée dans le dossier du projet. "
+                "Exécute une commande dans le projet. Permis : pwd, ls (-lah), "
+                "cat, head, tail, grep (sans -r), find (-name, -type, "
+                "-maxdepth), wc, mkdir, touch, git status|diff|log, "
+                "python -m unittest. Pas de ls -R : find . -maxdepth 2. "
                 "Une confirmation utilisateur est obligatoire."
             ),
             "parameters": {

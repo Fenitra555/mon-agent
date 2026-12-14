@@ -23,11 +23,10 @@ Commandes : /help, /status, /test, /clear,
 
 Ouvrir un seul projet à la fois :
 
-    MONAGENT_WORKSPACE=~/projects/nom python agent.py
+    python agent.py nom        # dossier ~/projects/nom
 
-Sans cette variable, les outils accèdent à tout ~/projects.
-Saisir une demande sur une seule ligne : un collage de plusieurs
-lignes devient plusieurs demandes.
+Sans nom de projet, les outils accèdent à tout ~/projects.
+Après un collage de plusieurs lignes, valider par une ligne vide.
 
 ## Clés API
 

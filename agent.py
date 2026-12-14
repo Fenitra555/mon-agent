@@ -1,11 +1,23 @@
 import logging
 import sys
+import os
+from pathlib import Path
+
+# Doit précéder l'import des outils, qui fixent l'espace de travail.
+if len(sys.argv) > 1:
+    name = sys.argv[1]
+    project = Path.home() / "projects" / name
+    if name in (".", "..") or Path(name).name != name or not project.is_dir():
+        sys.exit(f"Projet introuvable dans ~/projects : {name}")
+    os.environ["MONAGENT_WORKSPACE"] = str(project)
+    print(f"Projet : {project}")
 
 from config import APP_NAME, APP_VERSION, ROOT_DIR
 from core.orchestrator import Orchestrator
 from core.provider_manager import ProviderManager
 from core.skill_context import load_skills
 from tools.tool_manager import TOOLS, execute_tool
+from tools.console import read_request
 
 
 # Configuration des journaux
@@ -115,7 +127,7 @@ def main():
 
     while True:
         try:
-            user_input = input("\nVous > ").strip()
+            user_input = read_request("\nVous > ").strip()
 
             if not user_input:
                 continue

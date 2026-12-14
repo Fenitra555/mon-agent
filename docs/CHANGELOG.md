@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.2 (en cours)
+
+- Choix du projet au lancement : python agent.py <nom>.
+- Collage de plusieurs lignes regroupé en une demande.
+- Saisie en attente effacée avant chaque confirmation.
+- Commandes permises indiquées au modèle.
+
 ## 0.1.0 (décembre 2026)
 
 - Audit : 17 tests initiaux, puis deux défauts confirmés

@@ -2,6 +2,8 @@ import difflib
 import os
 from pathlib import Path
 
+from tools.console import confirm
+
 AGENT_DIR = Path(__file__).resolve().parent.parent
 
 # Seul dossier accessible aux outils : l'espace de travail.
@@ -68,8 +70,7 @@ def write_file(path, content):
                 before.splitlines(), content.splitlines(), lineterm=""):
             print(repr(line)[1:-1])
 
-        confirm = input("Autoriser cette écriture ? (o/N) ")
-        if confirm.strip().lower() != "o":
+        if not confirm("Autoriser cette écriture ? (o/N) "):
             return "Écriture refusée par l'utilisateur."
 
         target.write_text(content, encoding="utf-8")

@@ -3,6 +3,7 @@ import shlex
 import subprocess
 import sys
 
+from tools.console import confirm
 from tools.filesystem import ROOT_DIR, resolve_safe_path
 
 # Commande -> lettres d'options autorisées.
@@ -54,7 +55,7 @@ def run_terminal(command):
         check_command(args)
 
         print(f"\n[TERMINAL] {command!r}")
-        if input("Autoriser cette commande ? (o/N) ").strip().lower() != "o":
+        if not confirm("Autoriser cette commande ? (o/N) "):
             return "Commande refusée par l'utilisateur."
 
         if args[0] in ("python", "python3"):

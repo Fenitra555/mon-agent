@@ -68,7 +68,7 @@ class ProviderManager:
             provider = active[pname]
             model = r["model"]
             preferred = provider.get("preferred", [])
-            if preferred and model not in preferred:
+            if model not in preferred:
                 continue
             key = (pname, model)
             if key not in seen:

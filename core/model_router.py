@@ -23,7 +23,7 @@ LEVEL_RULES = {
 
 DEFAULT_ROUTING = [
     ("Groq", "openai/gpt-oss-120b"),
-    ("OpenRouter", "openai/gpt-oss-120b"),
+    ("OpenRouter", "nvidia/nemotron-3.5-super-vl:free"),
     ("NVIDIA", "nvidia/nemotron-3.5-super-vl-120b-a12b"),
     ("Cohere", "command-a-03-2025"),
     ("Gemini", "gemini-3.5-flash-lite"),

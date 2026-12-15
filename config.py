@@ -79,17 +79,15 @@ PROVIDERS = [
         "name": "OpenRouter",
         "env_key": "OPEN_ROUTER_API_KEY",
         "base_url": "https://openrouter.ai/api/v1",
+        "free_only": True,  # refuse tout identifiant sans « :free »
         "preferred": [
-            "openai/gpt-oss-120b",
+            "nvidia/nemotron-3.5-super-vl:free",
         ],
     },
     {
         "name": "NVIDIA",
         "env_key": "NVIDIA_API_KEY",
         "base_url": "https://integrate.api.nvidia.com/v1",
-        "preferred_env": [
-            "NVIDIA_MODEL",
-        ],
         "preferred": [
             "nvidia/nemotron-3.5-super-vl-120b-a12b",
         ],
@@ -140,6 +138,9 @@ def get_provider_configs():
         for model in original.get("preferred", []):
             if model not in preferred:
                 preferred.append(model)
+
+        if original.get("free_only"):
+            preferred = [m for m in preferred if m.endswith(":free")]
 
         provider["preferred"] = preferred
         result.append(provider)

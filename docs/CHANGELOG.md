@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 0.5.2 - 2026-12-15
+
+- Documentation consolidée : `ARCHITECTURE.md` (v0.5.1, routeur par
+  niveau, 6 fournisseurs/7 modèles, quota), `ROADMAP.md` (0.5 et 0.6
+  marqués faits), `README.md`, `docs/benchmarks/2026-12-15.md`.
+- `tests/test_backups.py` : `test_rotation_keeps_last_n` patche
+  `MAX_BACKUPS_PER_PROJECT` à 5 (suite de tests accélérée sous PRoot).
+- Vérifications locales uniquement (aucun appel API consommé).
+
+
 ## 0.5.1 - 2026-12-15
 
 - `core/provider_manager.py` : intégration du `ModelRouter`

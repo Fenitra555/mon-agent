@@ -26,7 +26,7 @@ def reload_env():
 reload_env()
 
 APP_NAME = "MonAgent"
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.2"
 
 REQUEST_TIMEOUT = 60
 MAX_TOOL_ROUNDS = 10

@@ -2,12 +2,14 @@
 
 Agent IA multi-LLM pour Debian 13 sous PRoot (Android / Linux Installer).
 
-Version actuelle : **0.4.0**.
+Version actuelle : **0.5.1**.
 
 ## Fonctionnalités
 
 - 6 fournisseurs : Groq, Gemini, Cloudflare Workers AI, Cohere,
-  OpenRouter, NVIDIA.
+  OpenRouter, NVIDIA (modèles nettoyés après benchmark).
+- ModelRouter : sélection par niveau (1–4) à partir du benchmark local
+  (`docs/benchmarks/latest.json`).
 - Configuration 100 % via `.env`, rechargeable à chaud avec `/reload`.
 - Fallback automatique entre modèles et fournisseurs.
 - Outils locaux : lecture/écriture de fichiers avec sauvegarde et diff,

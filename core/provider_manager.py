@@ -7,6 +7,7 @@ from config import (
     REQUEST_TIMEOUT,
 )
 from core.model_router import ModelRouter
+from core.local_server import LocalServerManager
 
 logger = logging.getLogger("MonAgent.Providers")
 
@@ -25,14 +26,55 @@ class ProviderManager:
         self.clients = {}
         self.last_errors = []
         self.router = ModelRouter()
+        self.local_server = LocalServerManager()
 
     def refresh(self):
         """Recharge .env, les fournisseurs et le routeur."""
         reload_env()
-        self.providers = get_provider_configs()
+        new_providers = get_provider_configs()
+
+        for client in self.clients.values():
+            try:
+                client.close()
+            except Exception:
+                logger.warning("Erreur lors de la fermeture d'un client API.")
+
         self.clients.clear()
+
+        try:
+            self.local_server.close()
+        except Exception:
+            logger.warning("Erreur lors de la fermeture du serveur local.")
+
+        self.local_server = LocalServerManager()
+        self.providers = new_providers
         self.last_errors = []
         self.router = ModelRouter()
+
+    @staticmethod
+    def _is_local_provider(provider):
+        return (
+            provider.get("local", False)
+            or provider.get("name") == "Local llama.cpp"
+        )
+
+    def _prepare_provider(self, provider):
+        """Démarre le serveur uniquement pour le fournisseur local."""
+        if self._is_local_provider(provider):
+            self.local_server.start()
+
+    def close(self):
+        """Ferme les clients et le serveur lancé par cette instance."""
+        for client in self.clients.values():
+            try:
+                client.close()
+            except Exception:
+                logger.warning("Erreur lors de la fermeture d'un client API.")
+        self.clients.clear()
+        try:
+            self.local_server.close()
+        except Exception:
+            logger.warning("Erreur lors de la fermeture du serveur local.")
 
     def get_client(self, provider):
         name = provider["name"]
@@ -126,9 +168,9 @@ class ProviderManager:
             if pname in broken_providers:
                 continue
 
-            client = self.get_client(provider)
-
             try:
+                self._prepare_provider(provider)
+                client = self.get_client(provider)
                 logger.info("Tentative : %s / %s", pname, model)
                 response = client.chat.completions.create(
                     model=model,
@@ -177,30 +219,34 @@ class ProviderManager:
         results = []
 
         for provider in self.providers:
-            if not provider["enabled"]:
+            name = provider["name"]
+
+            if not provider.get("enabled"):
                 results.append({
-                    "provider": provider["name"],
+                    "provider": name,
                     "status": "SKIP",
                     "model": None,
-                    "error": "Clé API ou configuration indisponible",
+                    "error": "Configuration indisponible",
                 })
                 continue
 
-            if not provider.get("preferred"):
+            models = provider.get("preferred", [])
+            if not models:
                 results.append({
-                    "provider": provider["name"],
+                    "provider": name,
                     "status": "ERROR",
                     "model": None,
                     "error": "Aucun modèle configuré",
                 })
                 continue
 
-            client = self.get_client(provider)
             success = False
             last_error = None
 
-            for model in provider["preferred"]:
+            for model in models:
                 try:
+                    self._prepare_provider(provider)
+                    client = self.get_client(provider)
                     response = client.chat.completions.create(
                         model=model,
                         messages=[{
@@ -209,11 +255,12 @@ class ProviderManager:
                         }],
                         max_tokens=20,
                     )
+
                     if not response.choices:
                         raise RuntimeError("Réponse vide")
 
                     results.append({
-                        "provider": provider["name"],
+                        "provider": name,
                         "status": "OK",
                         "model": model,
                         "error": None,
@@ -232,7 +279,7 @@ class ProviderManager:
 
             if not success:
                 results.append({
-                    "provider": provider["name"],
+                    "provider": name,
                     "status": "ERROR",
                     "model": None,
                     "error": last_error,

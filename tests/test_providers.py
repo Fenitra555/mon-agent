@@ -95,6 +95,81 @@ class TestEnvReloadAndFallback(unittest.TestCase):
 
 
 
+    def test_local_connection_failure_falls_back_to_remote(self):
+        manager = ProviderManager()
+
+        # Ne jamais démarrer le vrai serveur pendant ce test.
+        manager.local_server.start = lambda: True
+
+        manager.providers = [
+            {
+                "name": "Local llama.cpp",
+                "enabled": True,
+                "api_key": "local",
+                "base_url": "http://127.0.0.1:8080/v1",
+                "preferred": ["qwen-local"],
+            },
+            {
+                "name": "Groq",
+                "enabled": True,
+                "api_key": "test",
+                "base_url": "http://example.test/v1",
+                "preferred": ["m1"],
+            },
+        ]
+
+        # Force l'ordre local puis distant pour ce test.
+        manager.router.route = lambda **kwargs: []
+
+        local_client = MagicMock()
+        local_client.chat.completions.create.side_effect = (
+            ConnectionError("Serveur local indisponible")
+        )
+
+        remote_client = MagicMock()
+        remote_client.chat.completions.create.return_value = (
+            MagicMock(
+                choices=[
+                    MagicMock(
+                        message=MagicMock(
+                            content="Réponse distante"
+                        )
+                    )
+                ],
+                usage=None,
+            )
+        )
+
+        manager.get_client = lambda p: (
+            local_client
+            if p["name"] == "Local llama.cpp"
+            else remote_client
+        )
+
+        result = manager.complete(
+            [{"role": "user", "content": "Test fallback"}]
+        )
+
+        self.assertEqual(result["provider"], "Groq")
+        self.assertEqual(result["model"], "m1")
+        self.assertEqual(
+            result["message"].content,
+            "Réponse distante",
+        )
+        self.assertEqual(
+            local_client.chat.completions.create.call_count,
+            1,
+        )
+        self.assertEqual(
+            remote_client.chat.completions.create.call_count,
+            1,
+        )
+        self.assertEqual(
+            manager.last_errors[0]["provider"],
+            "Local llama.cpp",
+        )
+
+
 class TestRouterIntegration(unittest.TestCase):
 
     def test_router_is_created(self):

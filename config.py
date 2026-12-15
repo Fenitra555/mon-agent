@@ -36,6 +36,15 @@ MAX_RESPONSE_TOKENS = 4096
 
 PROVIDERS = [
     {
+        "name": "Local llama.cpp",
+        "env_key": "LOCAL_LLM_API_KEY",
+        "base_url_env": "LOCAL_LLM_BASE_URL",
+        "model_env": "LOCAL_LLM_MODEL",
+        "base_url": "http://127.0.0.1:8080/v1",
+        "preferred": ["qwen-local"],
+        "local": True,
+    },
+    {
         "name": "Groq",
         "env_key": "GROQ_API_KEY",
         "base_url": "https://api.groq.com/openai/v1",
@@ -109,6 +118,24 @@ def get_provider_configs():
                 "base_url_template",
             )
         }
+
+        if original.get("local"):
+            provider["api_key"] = os.getenv(
+                original["env_key"], "local"
+            ).strip() or "local"
+            provider["base_url"] = os.getenv(
+                original["base_url_env"],
+                original["base_url"],
+            ).strip()
+            model = os.getenv(
+                original["model_env"], "qwen-local"
+            ).strip()
+            provider["preferred"] = [model] if model else []
+            provider["enabled"] = bool(
+                provider["base_url"] and provider["preferred"]
+            )
+            result.append(provider)
+            continue
 
         api_key = os.getenv(provider["env_key"], "").strip()
         provider["api_key"] = api_key

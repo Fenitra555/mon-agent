@@ -45,22 +45,18 @@ Compter les familles de modèles, pas seulement les fournisseurs.
 
 Sortie : chaque fournisseur testé et utilisable seul.
 
-### 0.5 : benchmark
-- Domaines : Python, Rust, web/TypeScript, bases de données,
-  architecture, débogage, tests, sécurité défensive, raisonnement, outils.
-- Mesures : exactitude, consignes, tests réussis, appels d'outils,
-  latence, tokens.
-- Commencer avec une dizaine de tâches réalistes.
+### 0.5 : benchmark (fait le 2026-12-15)
+- 10 tâches (`benchmarks/dataset.py`), 13 modèles testés.
+- Voir `docs/benchmarks/2026-12-15.md`.
+- Top 3 : Groq 120b (10/10, 1140 ms), OpenRouter 120b (10/10),
+  NVIDIA nemotron-3.5 (10/10).
+- Modèles morts retirés de `config.py`.
 
-Sortie : matrice de capacités datée et comparable.
-
-### 0.6 : Model Router (core/model_router.py)
-- Niveaux : 1 simple, 2 développement courant, 3 raisonnement avancé,
-  4 expertise et revue.
-- Choix explicable : qualité mesurée, quotas, latence, contexte, coût.
-- Modèle de remplacement et budget par appel.
-
-Sortie : le modèle le moins coûteux qui atteint la qualité attendue.
+### 0.6 : Model Router (core/model_router.py — fondation en place)
+- Fait : module `ModelRouter` avec niveaux 1–4, seuils par niveau,
+  tri par taux de réussite puis latence, fallback documenté.
+- Reste : intégration dans `ProviderManager` (remplacer `TASK_ROUTING`
+  par un appel au routeur selon le niveau inféré).
 
 ### 0.7 : orchestration multi-modèles
 - Sous-tâche : identifiant, description, compétence, prérequis, entrées,

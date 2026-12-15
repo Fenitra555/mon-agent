@@ -26,7 +26,7 @@ def reload_env():
 reload_env()
 
 APP_NAME = "MonAgent"
-APP_VERSION = "0.4.1"
+APP_VERSION = "0.5.0"
 
 REQUEST_TIMEOUT = 60
 MAX_TOOL_ROUNDS = 10
@@ -64,7 +64,6 @@ PROVIDERS = [
             "{account_id}/ai/v1"
         ),
         "preferred": [
-            "@cf/zai-org/glm-4.7-flash",
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         ],
     },
@@ -74,7 +73,6 @@ PROVIDERS = [
         "base_url": "https://api.cohere.ai/compatibility/v1",
         "preferred": [
             "command-a-03-2025",
-            "command-r-plus-08-2024",
         ],
     },
     {
@@ -83,7 +81,6 @@ PROVIDERS = [
         "base_url": "https://openrouter.ai/api/v1",
         "preferred": [
             "openai/gpt-oss-120b",
-            "meta-llama/llama-3.3-70b-instruct:free",
         ],
     },
     {
@@ -92,11 +89,9 @@ PROVIDERS = [
         "base_url": "https://integrate.api.nvidia.com/v1",
         "preferred_env": [
             "NVIDIA_MODEL",
-            "NVIDIA_FAST_MODEL",
         ],
         "preferred": [
-            "meta/llama-3.3-70b-instruct",
-            "meta/llama-3.1-8b-instruct",
+            "nvidia/nemotron-3.5-super-vl-120b-a12b",
         ],
     },
 ]

@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 0.5.0 - 2026-12-15
+
+- `benchmarks/dataset.py` : 10 tâches réalistes (Python, SQL, web,
+  Rust, sécurité, raisonnement).
+- `scripts/benchmark.py` : runner CLI (par fournisseur/modèle/tâche),
+  rapport JSON dans `docs/benchmarks/`.
+- `docs/benchmarks/2026-12-15.md` : synthèse mesurée.
+- `config.py` : modèles morts retirés (OpenRouter free 404, NVIDIA
+  400/410, Cloudflare glm-4.7-flash, Cohere command-r-plus) ;
+  `NVIDIA_FAST_MODEL` retiré de `preferred_env`.
+- `core/provider_manager.py` : `TASK_ROUTING` réordonné selon le
+  benchmark (Groq en tête partout, Cohere avant OpenRouter pour `fast`).
+- `core/model_router.py` + `tests/test_model_router.py` : niveau 1–4,
+  seuils, tri pass rate/latence, fallback, `explain()`.
+
+
 ## 0.4.1 - 2026-12-14
 
 - `tools/filesystem.py` : rotation des sauvegardes

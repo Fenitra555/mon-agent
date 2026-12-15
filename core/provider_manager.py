@@ -11,36 +11,20 @@ logger = logging.getLogger("MonAgent.Providers")
 
 TASK_ROUTING = {
     "general": [
-        "Groq",
-        "Gemini",
-        "Cloudflare Workers AI",
-        "OpenRouter",
-        "Cohere",
-        "NVIDIA",
+        "Groq", "OpenRouter", "NVIDIA",
+        "Cohere", "Gemini", "Cloudflare Workers AI",
     ],
     "coding": [
-        "Groq",
-        "Cloudflare Workers AI",
-        "OpenRouter",
-        "Gemini",
-        "Cohere",
-        "NVIDIA",
+        "Groq", "OpenRouter", "NVIDIA",
+        "Cohere", "Gemini", "Cloudflare Workers AI",
     ],
     "reasoning": [
-        "Gemini",
-        "Groq",
-        "OpenRouter",
-        "NVIDIA",
-        "Cloudflare Workers AI",
-        "Cohere",
+        "Groq", "OpenRouter", "NVIDIA",
+        "Cohere", "Gemini", "Cloudflare Workers AI",
     ],
     "fast": [
-        "Groq",
-        "Gemini",
-        "Cloudflare Workers AI",
-        "NVIDIA",
-        "OpenRouter",
-        "Cohere",
+        "Groq", "Cohere", "OpenRouter",
+        "Gemini", "NVIDIA", "Cloudflare Workers AI",
     ],
 }
 

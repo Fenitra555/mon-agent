@@ -1,5 +1,18 @@
 # Journal des versions
 
+## 0.5.1 - 2026-12-15
+
+- `core/provider_manager.py` : intégration du `ModelRouter`
+  (`TASK_LEVEL = {fast:1, general:2, coding:2, reasoning:3}`).
+  L'ordre (provider, model) est calculé par le routeur à partir
+  du benchmark `docs/benchmarks/latest.json` ; fallback sur les
+  `preferred` de chaque fournisseur si le routeur ne propose rien.
+  `refresh()` recrée le routeur.
+- `tests/test_providers.py` : classe `TestRouterIntegration`
+  (création, refresh, filtrage des modèles morts, respect de l'ordre).
+- `TASK_ROUTING` statique retiré.
+
+
 ## 0.5.0 - 2026-12-15
 
 - `benchmarks/dataset.py` : 10 tâches réalistes (Python, SQL, web,

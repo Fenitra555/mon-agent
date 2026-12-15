@@ -6,26 +6,15 @@ from config import (
     reload_env,
     REQUEST_TIMEOUT,
 )
+from core.model_router import ModelRouter
 
 logger = logging.getLogger("MonAgent.Providers")
 
-TASK_ROUTING = {
-    "general": [
-        "Groq", "OpenRouter", "NVIDIA",
-        "Cohere", "Gemini", "Cloudflare Workers AI",
-    ],
-    "coding": [
-        "Groq", "OpenRouter", "NVIDIA",
-        "Cohere", "Gemini", "Cloudflare Workers AI",
-    ],
-    "reasoning": [
-        "Groq", "OpenRouter", "NVIDIA",
-        "Cohere", "Gemini", "Cloudflare Workers AI",
-    ],
-    "fast": [
-        "Groq", "Cohere", "OpenRouter",
-        "Gemini", "NVIDIA", "Cloudflare Workers AI",
-    ],
+TASK_LEVEL = {
+    "fast": 1,
+    "general": 2,
+    "coding": 2,
+    "reasoning": 3,
 }
 
 
@@ -35,13 +24,15 @@ class ProviderManager:
         self.providers = get_provider_configs()
         self.clients = {}
         self.last_errors = []
+        self.router = ModelRouter()
 
     def refresh(self):
-        """Recharge .env et la configuration des fournisseurs."""
+        """Recharge .env, les fournisseurs et le routeur."""
         reload_env()
         self.providers = get_provider_configs()
         self.clients.clear()
         self.last_errors = []
+        self.router = ModelRouter()
 
     def get_client(self, provider):
         name = provider["name"]
@@ -54,19 +45,54 @@ class ProviderManager:
             )
         return self.clients[name]
 
-    def get_candidates(self, task="general"):
-        order = TASK_ROUTING.get(
-            (task or "general").lower(),
-            TASK_ROUTING["general"],
-        )
+    def _build_pairs(self, task="general"):
+        """Liste ordonnée de (provider_dict, model) selon le routeur."""
+        level = TASK_LEVEL.get((task or "general").lower(), 2)
         active = {
             p["name"]: p
             for p in self.providers
             if p.get("enabled")
         }
-        names = [n for n in order if n in active]
-        names += [n for n in active if n not in names]
-        return [active[n] for n in names]
+
+        if not active:
+            return []
+
+        pairs = []
+        seen = set()
+
+        # Priorité au routeur (mesures réelles du benchmark)
+        for r in self.router.route(level=level):
+            pname = r["provider"]
+            if pname not in active:
+                continue
+            provider = active[pname]
+            model = r["model"]
+            preferred = provider.get("preferred", [])
+            if preferred and model not in preferred:
+                continue
+            key = (pname, model)
+            if key not in seen:
+                pairs.append((provider, model))
+                seen.add(key)
+
+        # Complément : tous les autres modèles préférés non retenus
+        for provider in active.values():
+            for model in provider.get("preferred", []):
+                key = (provider["name"], model)
+                if key not in seen:
+                    pairs.append((provider, model))
+                    seen.add(key)
+
+        return pairs
+
+    def get_candidates(self, task="general"):
+        """Fournisseurs actifs ordonnés par le routeur (dédoublonnés)."""
+        providers, seen = [], set()
+        for provider, _model in self._build_pairs(task):
+            if provider["name"] not in seen:
+                providers.append(provider)
+                seen.add(provider["name"])
+        return providers
 
     def get_status(self):
         return [
@@ -87,73 +113,56 @@ class ProviderManager:
         return status
 
     def complete(self, messages, task="general", **kwargs):
-        candidates = self.get_candidates(task)
+        pairs = self._build_pairs(task)
 
-        if not candidates:
+        if not pairs:
             raise RuntimeError("Aucun fournisseur API actif.")
 
         self.last_errors = []
+        broken_providers = set()
 
-        for provider in candidates:
-            if not provider.get("preferred"):
+        for provider, model in pairs:
+            pname = provider["name"]
+            if pname in broken_providers:
                 continue
 
             client = self.get_client(provider)
 
-            for model in provider["preferred"]:
-                try:
-                    logger.info(
-                        "Tentative : %s / %s",
-                        provider["name"],
-                        model,
-                    )
-                    response = client.chat.completions.create(
-                        model=model,
-                        messages=messages,
-                        **kwargs,
-                    )
+            try:
+                logger.info("Tentative : %s / %s", pname, model)
+                response = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    **kwargs,
+                )
 
-                    if not response.choices:
-                        raise RuntimeError("Réponse API sans choix.")
+                if not response.choices:
+                    raise RuntimeError("Réponse API sans choix.")
 
-                    message = response.choices[0].message
-                    logger.info(
-                        "Succès : %s / %s",
-                        provider["name"],
-                        model,
-                    )
-                    return {
-                        "message": message,
-                        "provider": provider["name"],
-                        "model": model,
-                        "usage": response.usage,
-                    }
+                message = response.choices[0].message
+                logger.info("Succès : %s / %s", pname, model)
+                return {
+                    "message": message,
+                    "provider": pname,
+                    "model": model,
+                    "usage": response.usage,
+                }
 
-                except Exception as error:
-                    status = self._status_code(error)
-                    self.last_errors.append({
-                        "provider": provider["name"],
-                        "model": model,
-                        "status_code": status,
-                        "error": type(error).__name__,
-                        "details": str(error)[:300],
-                    })
-                    logger.warning(
-                        "Échec %s / %s (status=%s) : %s",
-                        provider["name"],
-                        model,
-                        status,
-                        type(error).__name__,
-                    )
-
-                    # Clé invalide/refusée : inutile d'essayer
-                    # les autres modèles de ce fournisseur.
-                    if status in (401, 403):
-                        break
-
-                    # 400/404/429/5xx/timeout/réseau :
-                    # on tente le modèle ou fournisseur suivant.
-                    continue
+            except Exception as error:
+                status = self._status_code(error)
+                self.last_errors.append({
+                    "provider": pname,
+                    "model": model,
+                    "status_code": status,
+                    "error": type(error).__name__,
+                    "details": str(error)[:300],
+                })
+                logger.warning(
+                    "Échec %s / %s (status=%s) : %s",
+                    pname, model, status, type(error).__name__,
+                )
+                if status in (401, 403):
+                    broken_providers.add(pname)
 
         summary = "; ".join(
             f"{e['provider']}/{e['model']} "
@@ -214,13 +223,10 @@ class ProviderManager:
 
                 except Exception as error:
                     status = self._status_code(error)
-                    if status:
-                        last_error = (
-                            f"{type(error).__name__} (status={status})"
-                        )
-                    else:
-                        last_error = type(error).__name__
-
+                    last_error = (
+                        f"{type(error).__name__} (status={status})"
+                        if status else type(error).__name__
+                    )
                     if status in (401, 403):
                         break
 

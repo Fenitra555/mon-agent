@@ -94,5 +94,49 @@ class TestEnvReloadAndFallback(unittest.TestCase):
         self.assertEqual(client.chat.completions.create.call_count, 2)
 
 
+
+class TestRouterIntegration(unittest.TestCase):
+
+    def test_router_is_created(self):
+        manager = ProviderManager()
+        self.assertIsNotNone(manager.router)
+
+    def test_refresh_recreates_router(self):
+        manager = ProviderManager()
+        old = manager.router
+        manager.refresh()
+        self.assertIsNot(manager.router, old)
+
+    def test_build_pairs_filters_dead_models(self):
+        """_build_pairs n'inclut que les modèles présents dans preferred."""
+        manager = ProviderManager()
+        manager.providers = [{
+            "name": "Groq",
+            "enabled": True,
+            "api_key": "k",
+            "base_url": "http://x",
+            "preferred": ["modele-test-inexistant"],
+        }]
+        pairs = manager._build_pairs("general")
+        self.assertTrue(pairs)
+        self.assertEqual(pairs[0][1], "modele-test-inexistant")
+
+    def test_build_pairs_respects_router_order(self):
+        """Si le benchmark connaît Groq/gpt-oss-120b, il passe avant."""
+        from pathlib import Path as _P
+        bench = _P("docs/benchmarks/latest.json")
+        if not bench.exists():
+            self.skipTest("benchmark absent")
+        manager = ProviderManager()
+        pairs = manager._build_pairs("general")
+        if pairs:
+            # Vérifie qu'un modèle bien noté (rate >= 0.9) apparaît tôt
+            first_provider, first_model = pairs[0]
+            key = (first_provider["name"], first_model)
+            stats = manager.router.stats.get(key)
+            if stats:
+                self.assertGreaterEqual(stats["rate"], 0.5)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -52,11 +52,13 @@ Sortie : chaque fournisseur testé et utilisable seul.
   NVIDIA nemotron-3.5 (10/10).
 - Modèles morts retirés de `config.py`.
 
-### 0.6 : Model Router (core/model_router.py — fondation en place)
-- Fait : module `ModelRouter` avec niveaux 1–4, seuils par niveau,
+### 0.6 : Model Router (fait)
+- Module `ModelRouter` avec niveaux 1–4, seuils par niveau,
   tri par taux de réussite puis latence, fallback documenté.
-- Reste : intégration dans `ProviderManager` (remplacer `TASK_ROUTING`
-  par un appel au routeur selon le niveau inféré).
+- Intégré dans `ProviderManager` via `TASK_LEVEL` et `_build_pairs()`,
+  qui construit la liste ordonnée `(provider, model)` à partir du
+  benchmark `latest.json`. `refresh()` recrée le routeur.
+- Reste : budget par appel et coût explicite (si les API le fournissent).
 
 ### 0.7 : orchestration multi-modèles
 - Sous-tâche : identifiant, description, compétence, prérequis, entrées,

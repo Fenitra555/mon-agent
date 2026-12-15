@@ -86,6 +86,8 @@ class ModelRouter:
                 continue
             if st["total"] == 0 or st["rate"] < rule["min_pass_rate"]:
                 continue
+            if st["avg_ms"] > rule["max_latency_ms"]:
+                continue
 
             lv_data = st["levels"].get(level)
             if lv_data and lv_data[1] > 0:

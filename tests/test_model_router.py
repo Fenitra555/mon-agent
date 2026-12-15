@@ -64,6 +64,20 @@ class TestModelRouter(unittest.TestCase):
         self.assertTrue(r)
         self.assertIn("fallback", r[0]["reason"])
 
+    def test_too_slow_model_filtered_out(self):
+        p = self._make_bench([
+            {"provider": "Lent", "model": "m1", "passed": True,
+             "elapsed_ms": 9000, "level": 2},
+            {"provider": "Vif", "model": "m2", "passed": True,
+             "elapsed_ms": 900, "level": 2},
+        ])
+        router = ModelRouter(p)
+        # Niveau 2 : 8000 ms au plus ; niveau 3 : 15000 ms.
+        self.assertEqual(
+            [c["provider"] for c in router.route(level=2)], ["Vif"])
+        self.assertIn(
+            "Lent", [c["provider"] for c in router.route(level=3)])
+
     def test_exclude(self):
         p = self._make_bench([
             {"provider": "P1", "model": "m1", "passed": True,

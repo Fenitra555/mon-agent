@@ -84,9 +84,10 @@ def restore_file(path, stamp=None):
             BACKUP_DIR / ROOT_DIR.name / chosen
             / target.relative_to(ROOT_DIR)
         )
-        content = source.read_text(encoding="utf-8", errors="replace")
+        data = source.read_bytes()  # copie exacte, octet pour octet
+        content = data.decode("utf-8", errors="replace")  # aperçu seulement
 
-        if len(content.encode("utf-8")) > MAX_FILE_BYTES:
+        if len(data) > MAX_FILE_BYTES:
             return "Erreur : sauvegarde trop volumineuse."
 
         before = (
@@ -105,7 +106,8 @@ def restore_file(path, stamp=None):
         if target.exists():
             backup(target)
 
-        target.write_text(content, encoding="utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
         logger.info("Restauration : %s depuis %s", target, chosen)
         return f"Succès : fichier restauré depuis {chosen}."
 

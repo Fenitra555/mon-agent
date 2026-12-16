@@ -359,8 +359,11 @@ class Orchestrator:
                 + "\n\n".join(prereq_parts) + "\n\n"
             )
         user_content = (
-            f"{context}Demande initiale : {plan.request}\n\n"
-            f"Sous-tâche : {subtask.description}"
+            f"{context}Contexte global (à ne PAS traiter en entier) : "
+            f"{plan.request}\n\n"
+            f"TA SEULE MISSION : {subtask.description}\n"
+            "Les autres étapes du plan sont faites par d'autres appels : "
+            "n'écris ou ne modifie un fichier que si ta mission l'exige."
         )
         if subtask.expected:
             user_content += f"\n\nRésultat attendu : {subtask.expected}"
@@ -477,7 +480,9 @@ class Orchestrator:
                     {"role": "system", "content": (
                         "Réunis ces résultats en une réponse finale "
                         "cohérente et concise, en français. "
-                        "N'ajoute aucune information inventée.")},
+                        "N'ajoute aucune information inventée. "
+                        "Ne recopie pas le code déjà écrit dans des "
+                        "fichiers : résume les changements.")},
                     {"role": "user", "content": (
                         f"Demande : {plan_result['request']}\n\n{parts}")},
                 ],

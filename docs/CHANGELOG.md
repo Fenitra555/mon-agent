@@ -170,3 +170,6 @@
 - Coût annoncé avant exécution, confirmation o/N ; 3 sous-tâches au plus.
 - Demande simple : pas d'appel de planification (needs_plan).
 - Tests à écrire : outils en sous-tâche, synthèse, needs_plan, budget.
+
+- /plan : chaque sous-tâche ne traite que sa mission (constaté : l'écriture
+  avait lieu dès la première). La synthèse ne recopie plus le code.

@@ -162,3 +162,11 @@
 
 - Retour à la configuration cloud : fournisseur local retiré.
 - NVIDIA_MODEL n'ajoute plus de modèle ; OpenRouter : modèle gratuit rétabli.
+
+## Mode /plan amélioré
+
+- Sous-tâches avec outils (confirmations habituelles), budget d'appels.
+- Réponse finale réunie (1 appel seulement s'il y a plusieurs résultats).
+- Coût annoncé avant exécution, confirmation o/N ; 3 sous-tâches au plus.
+- Demande simple : pas d'appel de planification (needs_plan).
+- Tests à écrire : outils en sous-tâche, synthèse, needs_plan, budget.

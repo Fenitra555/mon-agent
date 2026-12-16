@@ -13,10 +13,11 @@ if len(sys.argv) > 1:
 
 from config import APP_NAME, APP_VERSION, ROOT_DIR
 from core.orchestrator import Orchestrator
+from core.planner import needs_plan
 from core.provider_manager import ProviderManager
 from core.skill_context import load_skills
 from tools.tool_manager import TOOLS, execute_tool
-from tools.console import read_request
+from tools.console import confirm, read_request
 
 (ROOT_DIR / "logs").mkdir(exist_ok=True)
 console = logging.StreamHandler(sys.stderr)
@@ -109,6 +110,29 @@ def _print_plan_result(plan_result):
             print(r.get("result", "")[:1000])
     if plan_result.get("error"):
         print("\n[PLAN] erreur :", plan_result["error"])
+
+
+def _run_plan(agent, user_input):
+    print("\n[PLAN] Décomposition de la demande (1 appel)...")
+    plan = agent.make_plan(user_input)
+    count = len(plan.subtasks)
+    print(f"\n=== PLAN ({count} sous-tâche{'s' if count > 1 else ''}) ===")
+    for st in plan.subtasks:
+        prereq = ",".join(st.prerequisites) or "-"
+        print(f"  {st.id} [c={st.complexity}] prereq={prereq} : "
+              f"{st.description[:80]}")
+    low, high = agent.estimate_calls(plan)
+    print(f"\nAppels estimés : {low}, au maximum {high} (quota gratuit).")
+    if not confirm("Exécuter ce plan ? (o/N) "):
+        print("[Plan annulé]")
+        return
+
+    result = agent.execute_plan(plan)
+    print("\n=== RÉSULTATS ===")
+    for r in result.get("results", []):
+        print(f"\n[{r['id']}] {r['state'].upper()} model={r.get('model') or '?'}")
+        print(r["error"] if r.get("error") else r["result"][:1000])
+    print("\n=== RÉPONSE FINALE ===\n" + agent.synthesize(result))
 
 
 def main():
@@ -209,9 +233,8 @@ def main():
                 continue
 
             try:
-                if plan_mode:
-                    plan_result = agent.plan_and_execute(user_input)
-                    _print_plan_result(plan_result)
+                if plan_mode and needs_plan(user_input):
+                    _run_plan(agent, user_input)
                     continue
 
                 result = agent.ask(user_input, task=task_mode)

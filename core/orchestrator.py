@@ -345,54 +345,83 @@ class Orchestrator:
             raise
 
     def _run_subtask(self, subtask, plan):
-        """Exécute une sous-tâche isolée (messages dédiés)."""
-        messages = [
-            {"role": "system", "content": self.system_prompt},
-        ]
+        """Exécute une sous-tâche isolée, avec outils et budget d'appels."""
+        messages = [{"role": "system", "content": self.system_prompt}]
         prereq_parts = []
         for pid in subtask.prerequisites:
             prev = plan.find(pid)
             if prev and prev.result:
-                prereq_parts.append(
-                    f"### {pid} : {prev.result[:2000]}"
-                )
+                prereq_parts.append(f"### {pid} : {prev.result[:2000]}")
         context = ""
         if prereq_parts:
             context = (
                 "Résultats préalables :\n"
-                + "\n\n".join(prereq_parts)
-                + "\n\n"
+                + "\n\n".join(prereq_parts) + "\n\n"
             )
         user_content = (
             f"{context}Demande initiale : {plan.request}\n\n"
             f"Sous-tâche : {subtask.description}"
         )
         if subtask.expected:
-            user_content += (
-                f"\n\nRésultat attendu : {subtask.expected}"
-            )
+            user_content += f"\n\nRésultat attendu : {subtask.expected}"
         messages.append({"role": "user", "content": user_content})
         self.history.set(subtask.id, messages)
 
-        result = self.providers.complete(
-            messages=messages,
-            task=subtask.complexity,
-            max_tokens=MAX_RESPONSE_TOKENS,
-        )
-        content = result["message"].content or ""
-        messages.append({"role": "assistant", "content": content})
-        self.history.set(subtask.id, messages)
-        subtask.model = f"{result['provider']}/{result['model']}"
-        return content
+        kwargs = {"max_tokens": MAX_RESPONSE_TOKENS}
+        if self.tools and self.tool_executor:
+            kwargs["tools"] = self.tools
+            kwargs["tool_choice"] = "auto"
 
-    def plan_and_execute(self, user_input, max_subtasks=5):
-        """Décompose puis exécute un plan (ordre topologique)."""
+        budget = max(1, subtask.budget_calls)
+        tool_uses = 0
+        for step in range(budget):
+            result = self.providers.complete(
+                messages=messages, task=subtask.complexity, **kwargs
+            )
+            message = result["message"]
+            subtask.model = f"{result['provider']}/{result['model']}"
+            calls = message.tool_calls or []
+
+            if not calls:
+                content = message.content or ""
+                messages.append({"role": "assistant", "content": content})
+                self.history.set(subtask.id, messages)
+                return content
+
+            messages.append(message.model_dump(exclude_none=True))
+            last_step = step == budget - 1
+            for call in calls:
+                if last_step or tool_uses >= MAX_TOOL_CALLS:
+                    output = "Refusé : budget d'appels de la sous-tâche épuisé."
+                else:
+                    output = self._execute_tool(
+                        call.function.name, call.function.arguments
+                    )
+                    tool_uses += 1
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": output[:4000],
+                })
+            self.history.set(subtask.id, messages)
+
+        return "Budget d'appels atteint avant une réponse finale."
+
+    def make_plan(self, user_input, max_subtasks=3):
+        """Demande un plan (1 appel au fournisseur)."""
         from core.planner import build_plan
 
-        plan = build_plan(
-            self, user_input, max_subtasks=max_subtasks
-        )
+        return build_plan(self, user_input, max_subtasks=max_subtasks)
 
+    @staticmethod
+    def estimate_calls(plan):
+        """(typique, maximum) d'appels pour exécuter le plan."""
+        n = len(plan.subtasks)
+        extra = 1 if n > 1 else 0  # réponse finale
+        return n + extra, sum(max(1, t.budget_calls) for t in plan.subtasks) + extra
+
+    def execute_plan(self, plan):
+        """Exécute un plan dans l'ordre des dépendances."""
         try:
             ordered = plan.topo_order()
         except ValueError as error:
@@ -407,13 +436,10 @@ class Orchestrator:
         for task in ordered:
             task.state = SubtaskState.RUNNING
             try:
-                content = self._run_subtask(task, plan)
-                task.result = content
+                task.result = self._run_subtask(task, plan)
                 task.state = SubtaskState.EXECUTED
             except Exception as error:
-                task.error = (
-                    f"{type(error).__name__}: {str(error)[:300]}"
-                )
+                task.error = f"{type(error).__name__}: {str(error)[:300]}"
                 task.state = SubtaskState.FAILED
 
         return {
@@ -423,6 +449,46 @@ class Orchestrator:
             "order": [t.id for t in ordered],
         }
 
+    def plan_and_execute(self, user_input, max_subtasks=3):
+        """Décompose puis exécute (sans confirmation)."""
+        plan = self.make_plan(user_input, max_subtasks=max_subtasks)
+        return self.execute_plan(plan)
+
+    def synthesize(self, plan_result):
+        """Réunit les résultats : 1 appel seulement si plusieurs résultats."""
+        if plan_result.get("error"):
+            return "Plan invalide : " + plan_result["error"]
+        results = plan_result.get("results", [])
+        done = [r for r in results if r["state"] == "executed" and r["result"]]
+        failed = [r["id"] for r in results if r["state"] == "failed"]
+        note = f"\n\n(Sous-tâches en échec : {', '.join(failed)})" if failed else ""
+        if not done:
+            return "Aucun résultat exploitable." + note
+        if len(done) == 1:
+            return done[0]["result"] + note
+
+        parts = "\n\n".join(
+            f"### {r['id']} ({r['description'][:80]})\n{r['result'][:1500]}"
+            for r in done
+        )
+        try:
+            reply = self.providers.complete(
+                messages=[
+                    {"role": "system", "content": (
+                        "Réunis ces résultats en une réponse finale "
+                        "cohérente et concise, en français. "
+                        "N'ajoute aucune information inventée.")},
+                    {"role": "user", "content": (
+                        f"Demande : {plan_result['request']}\n\n{parts}")},
+                ],
+                task="fast",
+                max_tokens=MAX_RESPONSE_TOKENS,
+            )
+            content = (reply["message"].content or "").strip()
+            return (content or parts) + note
+        except Exception as error:
+            logger.warning("Synthèse en échec : %s", error)
+            return parts + note
 
     def get_history(self):
         """Retourne une copie de l'historique."""

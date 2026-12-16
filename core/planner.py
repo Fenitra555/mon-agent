@@ -102,3 +102,21 @@ def build_plan(orchestrator, user_input: str, max_subtasks: int = 5) -> Plan:
     except Exception as error:
         logger.warning("Planner en échec : %s", error)
         return fallback_plan(user_input)
+
+
+STEP_WORDS = (
+    " puis ", " ensuite ", "d'abord", " après ", "étape", ";", "1)", "1.",
+)
+
+
+def needs_plan(text: str) -> bool:
+    """Évite l'appel de planification pour une demande simple."""
+    flat = " ".join(text.lower().split())
+    words = len(flat.split())
+    if words < 12:
+        return False
+    return (
+        "\n" in text
+        or words >= 40
+        or any(word in flat for word in STEP_WORDS)
+    )

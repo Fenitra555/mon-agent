@@ -1,3 +1,4 @@
+import logging
 import os
 
 from tools.filesystem import (
@@ -128,8 +129,14 @@ TOOLS = [
 ]
 
 
+logger = logging.getLogger("MonAgent.Actions")
+
+
 def execute_tool(name, args):
     """Exécute l'outil puis masque les clés avant envoi au modèle."""
+    # La cible est tracée, jamais le contenu lu ou écrit.
+    target = args.get("path") or args.get("command") or ""
+    logger.info("Outil %s : %r", name, target)
     result = str(_dispatch(name, args))
     for key, value in os.environ.items():
         if (key.endswith(("_API_KEY", "_TOKEN", "_ACCOUNT_ID"))

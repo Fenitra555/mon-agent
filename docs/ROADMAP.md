@@ -49,14 +49,15 @@ puissant. Une réponse de LLM n'est jamais une preuve de réussite.
 - `refresh()` recrée le routeur.
 - Reste : budget/coût par appel et quota restant dynamique.
 
-### 0.7 : orchestration multi-modèles (à faire)
-- Sous-tâche : identifiant, description, compétence, prérequis, entrées,
-  résultat attendu, complexité, budget, modèle, état.
-- Analyses en parallèle ; écritures séquentielles et confirmées.
-- Historique séparé par sous-tâche (History Manager).
-- Budgets par sous-tâche, demande et fournisseur.
-- États : proposé, exécuté, testé, validé.
-- Sortie : bat un bon modèle seul sur le benchmark, en qualité ou quota.
+### 0.7 : orchestration multi-modèles (MVP en place)
+- Fait : `Subtask`, `Plan` (validation + topo), `HistoryManager`
+  par sous-tâche, `Planner` (JSON LLM + fallback), `plan_and_execute`.
+- Reste : outils par sous-tâche (confirmations), analyses en
+  parallèle (ThreadPoolExecutor), budgets par sous-tâche (tokens
+  et appels), comparaison benchmark plan vs modèle seul.
+
+### 0.7bis (annulé)
+- Modèle local llama.cpp abandonné (REDMI Note 12 5G trop limité).
 
 ### Ensuite
 - Ateliers Python, Rust et web.

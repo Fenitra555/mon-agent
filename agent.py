@@ -1,9 +1,8 @@
 import logging
-import sys
 import os
+import sys
 from pathlib import Path
 
-# Doit précéder l'import des outils, qui fixent l'espace de travail.
 if len(sys.argv) > 1:
     name = sys.argv[1]
     project = Path.home() / "projects" / name
@@ -19,8 +18,6 @@ from core.skill_context import load_skills
 from tools.tool_manager import TOOLS, execute_tool
 from tools.console import read_request
 
-
-# Configuration des journaux
 (ROOT_DIR / "logs").mkdir(exist_ok=True)
 console = logging.StreamHandler(sys.stderr)
 console.setLevel(logging.WARNING)
@@ -34,7 +31,6 @@ logging.basicConfig(
         console,
     ],
 )
-# Ces bibliothèques journalisent les URL (dont l'ID de compte).
 for name in ("httpx", "httpx2", "httpcore", "openai"):
     logging.getLogger(name).setLevel(logging.WARNING)
 
@@ -49,6 +45,8 @@ def print_help():
   /status        État des fournisseurs
   /test          Tester réellement les API
   /reload        Recharger .env et les fournisseurs
+  /quota         Afficher les quotas restants
+  /plan          Activer/désactiver le mode plan
   /clear         Réinitialiser la conversation
 
   /task auto     Routage automatique
@@ -65,10 +63,8 @@ Toute autre saisie est transmise au modèle.
 
 def show_status(manager):
     print("\n=== FOURNISSEURS ===")
-
     for provider in manager.get_status():
         status = "ACTIF" if provider["enabled"] else "INACTIF"
-
         print(
             f"{provider['name']:<25} "
             f"{status:<10} "
@@ -79,24 +75,40 @@ def show_status(manager):
 def test_providers(manager):
     print("\n=== TEST RÉEL DES API ===")
     print("Chaque fournisseur sera interrogé indépendamment.\n")
-
     try:
         results = manager.test_connections()
-
         for result in results:
-            print(
-                f"[{result['status']}] "
-                f"{result['provider']}"
-            )
-
+            print(f"[{result['status']}] {result['provider']}")
             if result["model"]:
                 print(f"       Modèle : {result['model']}")
-
             if result["error"]:
                 print(f"       Erreur : {result['error']}")
-
     except KeyboardInterrupt:
         print("\n[Test interrompu]")
+
+
+def _print_plan_result(plan_result):
+    n = len(plan_result.get("subtasks", []))
+    print(f"\n=== PLAN ({n} sous-tâches) ===")
+    for st in plan_result.get("subtasks", []):
+        prereq = ",".join(st.get("prerequisites", [])) or "-"
+        print(
+            f"  {st['id']} [c={st.get('complexity', 2)}] "
+            f"prereq={prereq} : "
+            f"{st.get('description', '')[:80]}"
+        )
+    print("\n=== RÉSULTATS ===")
+    for r in plan_result.get("results", []):
+        print(
+            f"\n[{r['id']}] {r['state'].upper()} "
+            f"model={r.get('model') or '?'}"
+        )
+        if r.get("error"):
+            print(f"  erreur : {r['error']}")
+        else:
+            print(r.get("result", "")[:1000])
+    if plan_result.get("error"):
+        print("\n[PLAN] erreur :", plan_result["error"])
 
 
 def main():
@@ -108,125 +120,131 @@ def main():
 """)
 
     manager = ProviderManager()
-    try:
+    agent = Orchestrator(
+        provider_manager=manager,
+        tool_executor=execute_tool,
+        tools=TOOLS,
+        skill_loader=load_skills,
+    )
 
-        agent = Orchestrator(
-            provider_manager=manager,
-            tool_executor=execute_tool,
-            tools=TOOLS,
-            skill_loader=load_skills,
-        )
+    status = manager.get_status()
+    enabled = sum(p["enabled"] for p in status)
 
-        status = manager.get_status()
-        enabled = sum(p["enabled"] for p in status)
+    print(f"Fournisseurs actifs : {enabled}/{len(status)}")
+    print("Orchestrateur : opérationnel")
+    print("Outils locaux :", len(TOOLS))
+    print("\nTape /help pour afficher les commandes.")
 
-        print(f"Fournisseurs actifs : {enabled}/{len(status)}")
-        print("Orchestrateur : opérationnel")
-        print("Outils locaux :", len(TOOLS))
-        print("\nTape /help pour afficher les commandes.")
+    task_mode = None
+    plan_mode = False
 
-        task_mode = None
+    while True:
+        try:
+            user_input = read_request("\nVous > ").strip()
 
-        while True:
-            try:
-                user_input = read_request("\nVous > ").strip()
+            if not user_input:
+                continue
 
-                if not user_input:
-                    continue
+            command = user_input.lower()
 
-                command = user_input.lower()
-
-                if command in ("/exit", "exit", "quit"):
-                    print("\nFermeture de MonAgent.")
-                    break
-
-                elif command in ("/help", "help"):
-                    print_help()
-                    continue
-
-                elif command == "/status":
-                    show_status(manager)
-                    continue
-
-                elif command == "/test":
-                    test_providers(manager)
-                    continue
-
-                elif command == "/reload":
-                    manager.refresh()
-                    print("[OK] Configuration .env rechargée.")
-                    show_status(manager)
-                    continue
-
-                elif command == "/clear":
-                    agent.reset()
-                    print("[OK] Conversation réinitialisée.")
-                    continue
-
-                elif command.startswith("/task"):
-                    parts = command.split()
-
-                    if len(parts) != 2:
-                        print("Utilisation : /task auto|general|coding|reasoning|fast")
-                        continue
-
-                    selected = parts[1]
-
-                    if selected == "auto":
-                        task_mode = None
-                        print("[OK] Routage automatique activé.")
-
-                    elif selected in (
-                        "general", "coding", "reasoning", "fast"
-                    ):
-                        task_mode = selected
-                        print(f"[OK] Mode sélectionné : {selected}")
-
-                    else:
-                        print("Mode inconnu.")
-                    continue
-
-                # Transmission au modèle
-                try:
-                    result = agent.ask(
-                        user_input,
-                        task=task_mode,
-                    )
-
-                    print(
-                        f"\nAgent [{result['provider']} / "
-                        f"{result['model']}]"
-                    )
-
-                    print(f"Tâche : {result['task']}")
-                    print("Skills :", ", ".join(result["skills"]) or "aucun")
-                    print(f"Outils utilisés : {result['tool_calls']}")
-                    print("\n" + result["content"])
-
-                except KeyboardInterrupt:
-                    print("\n[Interruption de la requête]")
-
-                except Exception as error:
-                    logger.exception("Erreur pendant la conversation")
-
-                    print(
-                        "\n[ERREUR] Impossible de traiter la demande : "
-                        f"{type(error).__name__}: {error}"
-                    )
-
-            except KeyboardInterrupt:
-                print("\n\nUtilise /exit pour quitter.")
-
-            except EOFError:
-                print("\nFin de l'entrée. Fermeture.")
+            if command in ("/exit", "exit", "quit"):
+                print("\nFermeture de MonAgent.")
                 break
 
-            except Exception as error:
-                logger.exception("Erreur principale")
-                print(f"[ERREUR] {type(error).__name__}: {error}")
+            elif command in ("/help", "help"):
+                print_help()
+                continue
 
-    finally:
-        manager.close()
+            elif command == "/status":
+                show_status(manager)
+                continue
+
+            elif command == "/test":
+                test_providers(manager)
+                continue
+
+            elif command == "/reload":
+                manager.refresh()
+                print("[OK] Configuration .env rechargée.")
+                show_status(manager)
+                continue
+
+            elif command == "/quota":
+                print("\n=== QUOTAS LOCAUX ===")
+                print(manager.quota.summary())
+                continue
+
+            elif command == "/plan":
+                plan_mode = not plan_mode
+                print(
+                    "[OK] Mode plan :",
+                    "activé" if plan_mode else "désactivé",
+                )
+                continue
+
+            elif command == "/clear":
+                agent.reset()
+                print("[OK] Conversation réinitialisée.")
+                continue
+
+            elif command.startswith("/task"):
+                parts = command.split()
+                if len(parts) != 2:
+                    print(
+                        "Utilisation : "
+                        "/task auto|general|coding|reasoning|fast"
+                    )
+                    continue
+                selected = parts[1]
+                if selected == "auto":
+                    task_mode = None
+                    print("[OK] Routage automatique activé.")
+                elif selected in (
+                    "general", "coding", "reasoning", "fast"
+                ):
+                    task_mode = selected
+                    print(f"[OK] Mode sélectionné : {selected}")
+                else:
+                    print("Mode inconnu.")
+                continue
+
+            try:
+                if plan_mode:
+                    plan_result = agent.plan_and_execute(user_input)
+                    _print_plan_result(plan_result)
+                    continue
+
+                result = agent.ask(user_input, task=task_mode)
+
+                print(
+                    f"\nAgent [{result['provider']} / "
+                    f"{result['model']}]"
+                )
+                print(f"Tâche : {result['task']}")
+                print("Skills :", ", ".join(result["skills"]) or "aucun")
+                print(f"Outils utilisés : {result['tool_calls']}")
+                print("\n" + result["content"])
+
+            except KeyboardInterrupt:
+                print("\n[Interruption de la requête]")
+
+            except Exception as error:
+                logger.exception("Erreur pendant la conversation")
+                print(
+                    "\n[ERREUR] Impossible de traiter la demande : "
+                    f"{type(error).__name__}: {error}"
+                )
+
+        except KeyboardInterrupt:
+            print("\n\nUtilise /exit pour quitter.")
+
+        except EOFError:
+            print("\nFin de l'entrée. Fermeture.")
+            break
+
+        except Exception as error:
+            logger.exception("Erreur principale")
+            print(f"[ERREUR] {type(error).__name__}: {error}")
 
 
 if __name__ == "__main__":

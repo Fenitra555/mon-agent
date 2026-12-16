@@ -1,5 +1,43 @@
 # Journal des versions
 
+## 0.6.0 - 2026-12-15
+
+- `core/subtask.py` : `Subtask` (id, description, skill, prerequisites,
+  complexity 1–4, budget, state, model, result, error) et `Plan`
+  (validation + tri topologique).
+- `core/history_manager.py` : historique séparé par sous-tâche.
+- `core/planner.py` : `build_plan()` (JSON LLM + fallback sur plan
+  trivial), `parse_plan_json`, `fallback_plan`.
+- `core/orchestrator.py` : `plan_and_execute()` (décomposition +
+  exécution séquentielle par ordre topologique), `_run_subtask()`
+  (messages isolés, résultat des prérequis injecté, complexité passée
+  au router).
+- `core/provider_manager.py` : `_build_pairs()` accepte un niveau
+  entier 1–4 (utilisé par les sous-tâches).
+- `agent.py` : commande `/plan` (bascule mode plan).
+- Tests : `test_subtask.py`, `test_planner.py`,
+  `test_orchestrator_plan.py`.
+- MVP : sous-tâches purement textuelles (pas d'outils par sous-tâche
+  pour l'instant, voir ROADMAP 0.7).
+
+
+## 0.5.3 - 2026-12-15
+
+- **Retour à la config cloud-only** : suppression de
+  `core/local_server.py`, `tests/test_local_server.py`,
+  `tests/test_free_models.py`, `tests/test_provider_lifecycle.py`
+  (expérience llama.cpp abandonnée, appareil trop limité).
+- `core/provider_manager.py` : `LocalServerManager`, `_is_local_provider`,
+  `_prepare_provider` retirés. `close()` conserve uniquement la
+  fermeture des clients HTTP.
+- `core/model_router.py` : `DEFAULT_ROUTING` OpenRouter restauré à
+  `openai/gpt-oss-120b` (le `:free` était en 404).
+- `config.py` : OpenRouter `preferred = ['openai/gpt-oss-120b']` ;
+  `preferred_env` restauré pour NVIDIA (`NVIDIA_MODEL`).
+- `tests/test_tools.py` : `test_large_output_is_bounded` réduit
+  (200 octets, seuils patchés à 100/50) au lieu de 100 Ko.
+
+
 ## 0.5.2 - 2026-12-15
 
 - Documentation consolidée : `ARCHITECTURE.md` (v0.5.1, routeur par
@@ -107,3 +145,20 @@
 - Journaux et aide de la CLI corrigés.
 - 43 tests réussis ; pip-audit sans vulnérabilité connue.
 - Premier essai réel sur un projet (hala).
+
+## 15 décembre 2026 (après la v0.5.2)
+
+- Un modèle en quota dépassé (429) est mis en pause, selon retry-after.
+- Chaque appel d'outil est tracé dans logs/agent.log (cible, pas contenu).
+- Fichiers : core/provider_manager.py, tools/tool_manager.py,
+  tests/test_quota_logs.py.
+
+## 16 décembre 2026
+
+- Planificateur : les sous-tâches indépendantes ne sont plus rejetées.
+- Quota : le compteur mensuel survit au changement de jour.
+- Orchestrateur : doublon de _run_subtask et plan_and_execute supprimé.
+- Routeur : OpenRouter ne propose plus qu'un modèle gratuit.
+
+- Retour à la configuration cloud : fournisseur local retiré.
+- NVIDIA_MODEL n'ajoute plus de modèle ; OpenRouter : modèle gratuit rétabli.

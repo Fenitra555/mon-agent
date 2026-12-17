@@ -3,10 +3,10 @@ import unittest
 from pathlib import Path
 
 from core.skill_manager import (
-    SkillManager,
-    SkillError,
-    SkillNotFoundError,
     MAX_SKILL_SIZE,
+    SkillError,
+    SkillManager,
+    SkillNotFoundError,
 )
 
 

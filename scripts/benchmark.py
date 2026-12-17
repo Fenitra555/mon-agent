@@ -1,18 +1,17 @@
 """Benchmark multi-modèles pour MonAgent."""
 import argparse
 import json
+import sys
 import time
 from datetime import date
 from pathlib import Path
-import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from openai import OpenAI
 
-from config import ROOT_DIR, REQUEST_TIMEOUT, get_provider_configs
-from benchmarks.dataset import TASKS, EVALUATORS
-
+from benchmarks.dataset import EVALUATORS, TASKS
+from config import REQUEST_TIMEOUT, ROOT_DIR, get_provider_configs
 
 SYSTEM_PROMPT = (
     "Réponds précisément à la demande. "

@@ -16,8 +16,8 @@ from core.orchestrator import Orchestrator
 from core.planner import needs_plan
 from core.provider_manager import ProviderManager
 from core.skill_context import load_skills
-from tools.tool_manager import TOOLS, execute_tool
 from tools.console import confirm, read_request
+from tools.tool_manager import TOOLS, execute_tool
 
 (ROOT_DIR / "logs").mkdir(exist_ok=True)
 console = logging.StreamHandler(sys.stderr)

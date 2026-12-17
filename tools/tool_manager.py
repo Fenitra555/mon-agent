@@ -9,7 +9,6 @@ from tools.filesystem import (
 )
 from tools.terminal import run_terminal
 
-
 TOOLS = [
     {
         "type": "function",

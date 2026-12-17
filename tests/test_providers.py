@@ -43,11 +43,11 @@ class TestApiKeys(unittest.TestCase):
 class TestEnvReloadAndFallback(unittest.TestCase):
 
     def test_reload_env_removes_deleted_key(self):
-        import os
         import tempfile
         from pathlib import Path
         from unittest.mock import patch
-        from config import reload_env, get_provider_configs
+
+        from config import get_provider_configs, reload_env
 
         with tempfile.TemporaryDirectory() as tmp:
             env = Path(tmp) / ".env"

@@ -1,7 +1,7 @@
 """Suivi local des quotas gratuits par fournisseur."""
 import json
 import logging
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 logger = logging.getLogger("MonAgent.Quota")
@@ -69,9 +69,9 @@ class QuotaManager:
         lim = LIMITS.get(provider, {})
         entry = self.data.get("counts", {}).get(provider, {})
         out = {}
-        if "rpd" in lim and lim["rpd"]:
+        if lim.get("rpd"):
             out["rpd"] = max(0, lim["rpd"] - entry.get("rpd", 0))
-        if "monthly" in lim and lim["monthly"]:
+        if lim.get("monthly"):
             out["monthly"] = max(0, lim["monthly"] - entry.get("monthly", 0))
         return out
 

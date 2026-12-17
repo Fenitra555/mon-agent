@@ -3,8 +3,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from core.orchestrator import Orchestrator, detect_task
 from config import MAX_TOOL_CALLS, MAX_TOOL_ROUNDS
+from core.orchestrator import Orchestrator, detect_task
 
 
 def make_message(content=None, tool_calls=None):

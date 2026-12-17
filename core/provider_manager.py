@@ -4,9 +4,9 @@ import time
 from openai import OpenAI
 
 from config import (
+    REQUEST_TIMEOUT,
     get_provider_configs,
     reload_env,
-    REQUEST_TIMEOUT,
 )
 from core.model_router import ModelRouter
 from core.quota_manager import QuotaManager

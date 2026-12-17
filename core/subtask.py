@@ -46,7 +46,7 @@ class Subtask:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Subtask":
+    def from_dict(cls, data: dict) -> Subtask:
         try:
             state = SubtaskState(data.get("state", "proposed"))
         except ValueError:

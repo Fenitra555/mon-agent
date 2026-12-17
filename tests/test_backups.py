@@ -4,9 +4,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools.filesystem import (
-    MAX_BACKUPS_PER_PROJECT,
-    list_backups,
-    restore_file,
     write_file,
 )
 

@@ -2,7 +2,9 @@ import unittest
 from unittest.mock import Mock
 
 from core.planner import (
-    build_plan, fallback_plan, parse_plan_json,
+    build_plan,
+    fallback_plan,
+    parse_plan_json,
 )
 
 

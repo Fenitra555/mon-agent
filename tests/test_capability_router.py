@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.skill_manager import SkillManager
 from core.capability_router import CapabilityRouter
+from core.skill_manager import SkillManager
 
 
 def create_skill(root, name, description, tags):

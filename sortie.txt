@@ -1,0 +1,14 @@
+72e607d chore: ignorer le fichier de sortie temporaire
+ea7a1b8 chore: ajouter ruff et mypy aux dépendances
+eff9565 chore: contrôles qualité automatiques avant commit
+673ccca chore: ruff, mypy et typage sans changement de comportement
+1985983 style: corrections automatiques ruff (imports)
+diff --git a/.gitignore b/.gitignore
+index cdd45c7..15970c7 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -18,3 +18,4 @@ backups/
+ .mypy_cache/
+ .ruff_cache/
+ logs/quota.json
++sortie.txt

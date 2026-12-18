@@ -176,3 +176,5 @@
 
 - Qualité : ruff et mypy configurés (pyproject.toml) ; typage de config,
   quota, routeur et orchestrateur ; subprocess.run avec check=False explicite.
+
+- scripts/check.sh : ruff, mypy et tests ; exécuté avant chaque commit.

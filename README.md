@@ -85,3 +85,11 @@ Sécurité
        Les clés API ne sont jamais transmises aux modèles.
   EOF
 EOf
+
+## Contrôles qualité
+
+    ./scripts/check.sh
+
+Lance ruff, mypy et les tests. Un crochet Git (.git/hooks/pre-commit)
+l'exécute avant chaque commit ; `git commit --no-verify` le contourne
+en cas d'urgence.

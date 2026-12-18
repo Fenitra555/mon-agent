@@ -2,6 +2,7 @@ import json
 import logging
 import re
 import unicodedata
+from typing import Any
 
 from config import (
     MAX_HISTORY_MESSAGES,
@@ -197,7 +198,7 @@ class Orchestrator:
     def _request_model(self, task):
         """Effectue une requête auprès du gestionnaire LLM."""
 
-        kwargs = {
+        kwargs: dict[str, Any] = {
             "max_tokens": MAX_RESPONSE_TOKENS,
         }
 
@@ -370,7 +371,7 @@ class Orchestrator:
         messages.append({"role": "user", "content": user_content})
         self.history.set(subtask.id, messages)
 
-        kwargs = {"max_tokens": MAX_RESPONSE_TOKENS}
+        kwargs: dict[str, Any] = {"max_tokens": MAX_RESPONSE_TOKENS}
         if self.tools and self.tool_executor:
             kwargs["tools"] = self.tools
             kwargs["tool_choice"] = "auto"

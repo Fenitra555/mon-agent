@@ -173,3 +173,6 @@
 
 - /plan : chaque sous-tâche ne traite que sa mission (constaté : l'écriture
   avait lieu dès la première). La synthèse ne recopie plus le code.
+
+- Qualité : ruff et mypy configurés (pyproject.toml) ; typage de config,
+  quota, routeur et orchestrateur ; subprocess.run avec check=False explicite.

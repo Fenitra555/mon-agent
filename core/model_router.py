@@ -2,6 +2,7 @@
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger("MonAgent.ModelRouter")
 
@@ -55,7 +56,7 @@ class ModelRouter:
             logger.warning("Benchmark illisible : %s", e)
             return {}
 
-        agg = {}
+        agg: dict[tuple[str, str], dict[str, Any]] = {}
         for res in data.get("results", []):
             key = (res["provider"], res["model"])
             entry = agg.setdefault(key, {
@@ -70,9 +71,10 @@ class ModelRouter:
             entry["levels"][lv][1] += 1
             if res.get("passed"):
                 entry["levels"][lv][0] += 1
-        for e in agg.values():
-            e["rate"] = e["pass"] / e["total"] if e["total"] else 0.0
-            e["avg_ms"] = e["ms_sum"] // e["total"] if e["total"] else 0
+        for stats in agg.values():
+            total = stats["total"]
+            stats["rate"] = stats["pass"] / total if total else 0.0
+            stats["avg_ms"] = stats["ms_sum"] // total if total else 0
         return agg
 
     def route(self, level=2, exclude=()):
@@ -127,8 +129,8 @@ class ModelRouter:
         rule = LEVEL_RULES.get(level, LEVEL_RULES[2])
         lines = [
             f"Niveau {level} : {rule['description']}",
-            f"  seuil réussite >= {rule['min_pass_rate']:.0%}, "
-            f"latence <= {rule['max_latency_ms']} ms",
+            (f"  seuil réussite >= {rule['min_pass_rate']:.0%}, "
+             f"latence <= {rule['max_latency_ms']} ms"),
         ]
         for c in self.route(level=level):
             lines.append(

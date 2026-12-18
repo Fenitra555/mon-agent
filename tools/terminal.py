@@ -36,7 +36,7 @@ def run_terminal(command):
 
         with tempfile.TemporaryFile(mode="w+b") as output:
             result = subprocess.run(
-                args, cwd=ROOT_DIR,
+                args, check=False, cwd=ROOT_DIR,
                 stdout=output, stderr=subprocess.STDOUT,
                 timeout=60, stdin=subprocess.DEVNULL, env=env,
             )

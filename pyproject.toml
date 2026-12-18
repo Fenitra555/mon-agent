@@ -1,0 +1,25 @@
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+
+[tool.ruff.lint.per-file-ignores]
+# Frontières voulues : l'erreur est renvoyée au modèle ou journalisée,
+# au lieu de faire planter l'agent.
+"core/orchestrator.py" = ["BLE001"]
+"core/planner.py" = ["BLE001"]
+"core/provider_manager.py" = ["BLE001"]
+"core/skill_context.py" = ["BLE001"]
+# ValueError voulu et vérifié par les tests.
+"core/capability_router.py" = ["TRY004"]
+"tools/filesystem.py" = ["BLE001"]
+"tools/terminal.py" = ["BLE001"]
+"scripts/benchmark.py" = ["BLE001"]
+# Style sans risque dans les tests.
+"tests/**" = ["RUF015", "SIM117", "RUF012"]
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+check_untyped_defs = true
+files = ["core", "tools", "agent.py", "config.py"]

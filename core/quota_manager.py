@@ -3,13 +3,14 @@ import json
 import logging
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger("MonAgent.Quota")
 
 QUOTA_FILE = Path(__file__).resolve().parent.parent / "logs" / "quota.json"
 
 # Limites publiques vérifiées (15/12/2026).
-LIMITS = {
+LIMITS: dict[str, dict[str, int | None]] = {
     "Groq": {"rpm": 30, "rpd": 1000, "tpm": 8000, "tpd": 200000},
     "Gemini": {"rpm": None, "rpd": None},
     "OpenRouter": {"rpm": 20, "rpd": 50},
@@ -34,7 +35,7 @@ class QuotaManager:
         self.path = Path(path)
         self.data = self._load()
 
-    def _load(self):
+    def _load(self) -> dict[str, Any]:
         if not self.path.exists():
             return {"date": _today(), "month": _month(), "counts": {}}
         try:

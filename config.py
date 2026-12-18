@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Any
 
 from dotenv import dotenv_values
 
@@ -35,7 +36,7 @@ MAX_TOOL_CALLS = 10
 MAX_HISTORY_MESSAGES = 40
 MAX_RESPONSE_TOKENS = 4096
 
-PROVIDERS = [
+PROVIDERS: list[dict[str, Any]] = [
     {
         "name": "Groq",
         "env_key": "GROQ_API_KEY",
@@ -101,7 +102,7 @@ def get_provider_configs():
     result = []
 
     for original in PROVIDERS:
-        provider = {
+        provider: dict[str, Any] = {
             key: (list(value) if isinstance(value, list) else value)
             for key, value in original.items()
             if key not in (

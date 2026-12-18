@@ -29,7 +29,7 @@ def eval_python_exec(response, test_code, timeout=5):
     try:
         r = subprocess.run(
             [sys.executable, "-c", full],
-            capture_output=True, text=True, timeout=timeout,
+            check=False, capture_output=True, text=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired:
         return False, "timeout"

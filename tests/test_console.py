@@ -7,12 +7,12 @@ from tools.console import confirm, read_request
 class TestConsole(unittest.TestCase):
 
     def test_pasted_lines_make_one_request(self):
-        with patch("builtins.input", side_effect=["a", "c", ""]), \
+        with patch("builtins.input", return_value="a"), \
                 patch("sys.stdin") as stdin, patch("select.select") as wait:
             stdin.isatty.return_value = True
             stdin.readline.return_value = "b\n"
             wait.side_effect = [([stdin], [], []), ([], [], [])]
-            self.assertEqual(read_request("> "), "a\nb\nc")
+            self.assertEqual(read_request("> "), "a\nb")
 
     def test_only_o_confirms(self):
         for answer, expected in (("o", True), ("", False), ("oui", False)):

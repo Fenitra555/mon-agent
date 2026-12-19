@@ -17,9 +17,7 @@ def read_request(prompt):
         pass
 
     if len(lines) > 1:
-        print("\n[Collage détecté : Entrée sur une ligne vide pour envoyer]")
-        while line := input():
-            lines.append(line)
+        print(f"\n[Collage détecté : {len(lines)} lignes envoyées]")
 
     return "\n".join(lines)
 

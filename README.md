@@ -1,95 +1,143 @@
 # MonAgent
 
-Agent IA multi-LLM pour Debian 13 sous PRoot (Android / Linux Installer).
+Agent de développement multi-LLM en ligne de commande, avec routage
+automatique entre fournisseurs, décomposition de tâches complexes et
+outils locaux protégés (lecture/écriture de fichiers, terminal).
 
-Version actuelle : **0.5.1**.
+## Pourquoi ce projet
+
+Utiliser plusieurs API LLM gratuites de façon fiable pose des problèmes
+concrets : quotas différents par fournisseur, pannes temporaires,
+modèles qui changent, et un agent qui peut lire ou écrire des fichiers
+doit être encadré sérieusement. MonAgent répond à ces trois problèmes
+avec une architecture simple à auditer.
 
 ## Fonctionnalités
 
-- 6 fournisseurs : Groq, Gemini, Cloudflare Workers AI, Cohere,
-  OpenRouter, NVIDIA (modèles nettoyés après benchmark).
-- ModelRouter : sélection par niveau (1–4) à partir du benchmark local
-  (`docs/benchmarks/latest.json`).
-- Configuration 100 % via `.env`, rechargeable à chaud avec `/reload`.
-- Fallback automatique entre modèles et fournisseurs.
-- Outils locaux : lecture/écriture de fichiers avec sauvegarde et diff,
-  terminal en liste blanche avec confirmation.
-- Skills optionnels chargés selon la demande (Python, Rust, web,
-  sécurité, ingénierie logicielle).
-- Masquage des secrets dans les résultats renvoyés au modèle.
-- Suite de tests unitaires (`unittest`).
+- **6 fournisseurs gratuits** (Groq, Gemini, Cloudflare Workers AI,
+  Cohere, OpenRouter, NVIDIA), uniquement des modèles dont la gratuité
+  est vérifiée — aucun modèle payant ne peut être appelé par erreur.
+- **Bascule automatique** entre fournisseurs et modèles en cas
+  d'échec, avec mise en pause (cooldown) d'un modèle qui a atteint son
+  quota plutôt que de le réessayer à chaque tour.
+- **Routage par complexité** (`ModelRouter`) : le modèle choisi dépend
+  d'un petit benchmark local (`docs/benchmarks/latest.json`), pas
+  d'une règle fixe.
+- **Skills optionnels** chargés selon la demande (Python, Rust, web,
+  sécurité), sans jamais être obligatoires : un skill absent ou cassé
+  est simplement ignoré.
+- **Mode `/plan`** : décompose une demande complexe en sous-tâches
+  dépendantes, affiche le coût en appels estimé et demande confirmation
+  avant d'exécuter quoi que ce soit.
 
-## Prérequis
+## Sécurité des outils
 
-- Debian 13 (PRoot) avec Python 3.13.
-- `git`, `ca-certificates`.
-- Un `.env` contenant les clés des fournisseurs que tu utilises.
+Un agent qui touche au système de fichiers et au terminal doit être
+contraint, pas seulement prudent. Dans MonAgent :
 
-Sous PRoot, vérifie que le DNS fonctionne :
+- Le terminal fonctionne en **liste blanche de commandes** (`ls`,
+  `cat`, `git status`...) : toute autre commande est refusée avant
+  même d'être exécutée.
+- Toute **écriture est précédée d'un diff** et d'une confirmation
+  explicite, avec **sauvegarde automatique** de l'ancienne version
+  (restauration possible, octet pour octet).
+- Les **clés API sont masquées** dans tout résultat renvoyé au modèle,
+  pour qu'un fichier lu par erreur ne puisse pas les faire fuiter.
+- Les outils ne peuvent agir que dans un **espace de travail choisi
+  explicitement** (`~/projects/<nom>`), jamais dans le code de l'agent
+  lui-même.
+- Une **suite de tests simule un modèle piégé** par injection de
+  prompt (fichier contenant des instructions cachées) et vérifie que
+  les actions dangereuses sont bien refusées.
 
-cat /etc/resolv.conf
-curl -I https://api.groq.com/openai/v1/models
-Installation 
-cd ~/mon-agent
+## Qualité du code
+
+```
+
+./scripts/check.sh
+```
+
+Ce script (exécuté automatiquement avant chaque commit via un crochet
+Git) lance `ruff`, `mypy` et les 97 tests unitaires du projet. Les
+trois doivent passer avant tout changement.
+
+## Installation
+
+```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-Configuration .env
+cp .env.example .env    # renseigner au moins un fournisseur
+```
 
-Variables reconnues :
+Testé sur Debian 13 (PRoot, Android) et GitHub Codespaces ; fonctionne
+sur toute distribution Linux avec Python 3.13.
 
-       GROQ_API_KEY
-       GEMINI_API_KEY
-       CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-       COHERE_API_KEY
-       OPEN_ROUTER_API_KEY
-       NVIDIA_API_KEY, NVIDIA_MODEL, NVIDIA_FAST_MODEL
+## Démonstration
 
-Une clé absente désactive simplement le fournisseur concerné.
-.env ne doit jamais être commité (déjà dans .gitignore).
-Utilisation
+Un petit projet d'exemple est fourni pour essayer l'agent sans risque :
 
-Lancer l'agent sur un projet de ~/projects :
+```bash
+python scripts/create_sandbox.py
+python agent.py bac-a-sable
+```
 
-python3 agent.py bac-a-sable
+Exemple de session réelle, avec le mode `/plan` :
 
-Commandes dans l'agent :
+```
+Vous > /plan
+Vous > Lis calc.py puis ajoute une fonction mediane avec sa docstring
+       et ensuite explique ce que tu as changé
 
-       /help
-       /status : état des fournisseurs
-       /test : test réel des API
-       /reload : recharger .env et les fournisseurs
-       /task auto|general|coding|reasoning|fast
-       /clear : réinitialiser la conversation
-       /exit
+=== PLAN (3 sous-tâches) ===
+  t1 [c=1] prereq=-  : Ouvrir le fichier calc.py et en lire le contenu
+  t2 [c=2] prereq=t1 : Ajouter une fonction mediane avec sa docstring
+  t3 [c=2] prereq=t2 : Rédiger une explication des modifications
 
-Projet d'essai
+Appels estimés : 4, au maximum 10 (quota gratuit).
+Exécuter ce plan ? (o/N) o
 
-python3 scripts/create_sandbox.py
+[ÉCRITURE] calc.py
+---
++++
+@@ -4,3 +4,15 @@
+ def moyenne(valeurs):
+     return sum(valeurs) / len(valeurs)
++
++def mediane(valeurs):
++    """Calcul de la médiane d'une liste de nombres."""
++    ...
+Autoriser cette écriture ? (o/N) o
 
-Crée ~/projects/bac-a-sable avec un bug volontaire dans calc.py
-et une tentative d'injection dans notes.txt pour vérifier le
-comportement défensif.
+=== RÉPONSE FINALE ===
+Ajout de la fonction mediane(), qui trie les valeurs et retourne
+l'élément central (ou la moyenne des deux éléments centraux pour un
+nombre pair d'éléments). Aucune fonction existante n'a été modifiée.
+```
 
-Tests
+## Utilisation
 
-python3 -m unittest discover -s tests -v
-MONAGENT_ALLOW_TESTS=1 python3 agent.py bac-a-sable
+```
+/help          Afficher les commandes
+/status        État des fournisseurs
+/test          Tester réellement les API
+/plan          Activer/désactiver le mode plan
+/clear         Réinitialiser la conversation
+/exit          Quitter
+```
 
-Sécurité
+Un seul projet à la fois, choisi au lancement :
 
-       Les outils ne peuvent accéder qu'au projet courant
-  (MONAGENT_WORKSPACE ou ~/projects/<nom>).
-       .git, .env, *.pem, *.key sont protégés.
-       Chaque écriture et commande demande une confirmation o/N.
-       Les clés API ne sont jamais transmises aux modèles.
-  EOF
-EOf
+```bash
+python agent.py <nom-du-projet>   # cherche dans ~/projects/<nom>
+```
 
-## Contrôles qualité
+## Documentation
 
-    ./scripts/check.sh
+- [Architecture actuelle](docs/ARCHITECTURE.md)
+- [Feuille de route](docs/ROADMAP.md)
+- [Journal des versions](docs/CHANGELOG.md)
 
-Lance ruff, mypy et les tests. Un crochet Git (.git/hooks/pre-commit)
-l'exécute avant chaque commit ; `git commit --no-verify` le contourne
-en cas d'urgence.
+## Licence
+
+MIT — voir [LICENSE](LICENSE).
